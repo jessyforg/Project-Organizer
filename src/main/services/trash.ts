@@ -141,6 +141,10 @@ export class TrashService {
       db.prepare(
         'UPDATE custom_fields SET deleted_at = ?, deletion_batch_id = ?, updated_at = ? WHERE project_id = ? AND deleted_at IS NULL',
       ).run(now, batchId, now, projectId);
+      // Repeating tasks go with their project (ADR-0028).
+      db.prepare(
+        'UPDATE task_series SET deleted_at = ?, deletion_batch_id = ?, updated_at = ? WHERE project_id = ? AND deleted_at IS NULL',
+      ).run(now, batchId, now, projectId);
       db.prepare(
         'UPDATE projects SET deleted_at = ?, deletion_batch_id = ?, updated_at = ? WHERE id = ?',
       ).run(now, batchId, now, projectId);
@@ -277,6 +281,9 @@ export class TrashService {
       ).run(now, batchId);
       db.prepare(
         'UPDATE milestones SET deleted_at = NULL, deletion_batch_id = NULL, updated_at = ? WHERE deletion_batch_id = ?',
+      ).run(now, batchId);
+      db.prepare(
+        'UPDATE task_series SET deleted_at = NULL, deletion_batch_id = NULL, updated_at = ? WHERE deletion_batch_id = ?',
       ).run(now, batchId);
       // A restored field must not clash with a live field given its name meanwhile.
       try {

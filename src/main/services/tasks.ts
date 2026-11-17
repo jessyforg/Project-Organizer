@@ -15,6 +15,7 @@ import type {
 } from '@shared/schemas';
 import { addDays } from '../domain/dates';
 import { recordActivity } from './activity';
+import { afterOccurrenceClosed, RecurrenceService } from './recurrence';
 import { toFtsQuery } from '../domain/fts';
 import { evenlySpacedKeys, keyAfter, keyBetween } from '../domain/sort-keys';
 import { AppError } from '../errors';
@@ -248,6 +249,13 @@ export class TaskService {
         this.ctx.db
           .prepare('UPDATE tasks SET milestone_id = ? WHERE id = ?')
           .run(input.milestoneId, input.id);
+      }
+      // Closing an occurrence of a completion-based series makes the next one (ADR-0028).
+      if (
+        current.seriesId !== null &&
+        RecurrenceService.closes(current.statusCategory, status.category)
+      ) {
+        afterOccurrenceClosed(this.ctx, input.id);
       }
       this.recordChanges(current, {
         title: next.title,

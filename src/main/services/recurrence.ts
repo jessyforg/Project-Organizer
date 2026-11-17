@@ -1,0 +1,338 @@
+import type { StatusCategory, Task } from '@shared/domain';
+import {
+  describeRule,
+  MAX_DATES,
+  nextAfterCompletion,
+  nextOccurrence,
+  occurrencesBetween,
+  recurrenceRuleSchema,
+  type RecurrenceRule,
+} from '@shared/recurrence';
+import { keyAfter } from '../domain/sort-keys';
+import { AppError } from '../errors';
+import { recordActivity } from './activity';
+import { notFound, nowIso, today, type ServiceContext } from './context';
+import { TASK_SELECT, toTask, type TaskRow } from './rows';
+
+/** One series, as the editor and the calendar need it. */
+export interface SeriesInfo {
+  id: string;
+  rule: RecurrenceRule;
+  title: string;
+  stoppedAt: string | null;
+  /** The next schedule date not yet made, or null (completion mode, stopped, or ended). */
+  nextDate: string | null;
+}
+
+interface SeriesRow {
+  id: string;
+  project_id: string;
+  rule_json: string;
+  title: string;
+  description: string | null;
+  priority: string | null;
+  tag_ids_json: string;
+  milestone_id: string | null;
+  stopped_at: string | null;
+}
+
+const LIVE_SERIES = `
+  SELECT s.* FROM task_series s JOIN projects p ON p.id = s.project_id
+  WHERE s.deleted_at IS NULL AND s.stopped_at IS NULL
+    AND p.deleted_at IS NULL AND p.archived_at IS NULL`;
+
+function ruleOf(row: SeriesRow): RecurrenceRule {
+  return recurrenceRuleSchema.parse(JSON.parse(row.rule_json));
+}
+
+function getTask(ctx: ServiceContext, id: string): Task {
+  const row = ctx.db.prepare(`${TASK_SELECT} WHERE t.id = ? AND t.deleted_at IS NULL`).get(id) as
+    TaskRow | undefined;
+  if (!row) throw notFound('Task');
+  return toTask(row);
+}
+
+function ledger(ctx: ServiceContext, seriesId: string): Set<string> {
+  const rows = ctx.db
+    .prepare('SELECT date FROM series_dates WHERE series_id = ?')
+    .all(seriesId) as {
+    date: string;
+  }[];
+  return new Set(rows.map((r) => r.date));
+}
+
+/** Whether the Recurring tasks feature is switched on (ADR-0027: a missing switch means on). */
+function featureOn(ctx: ServiceContext): boolean {
+  const row = ctx.db.prepare("SELECT value_json FROM settings WHERE key = 'features'").get() as
+    { value_json: string } | undefined;
+  if (!row) return true;
+  try {
+    return (JSON.parse(row.value_json) as Record<string, unknown>)['recurrence'] !== false;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Makes the occurrence for a date: a task copied from the series, with its due date on that
+ * date, and the date recorded in the ledger. A date already in the ledger is never made again.
+ */
+function makeOccurrence(ctx: ServiceContext, series: SeriesRow, date: string): boolean {
+  const { db } = ctx;
+  const inserted = db
+    .prepare(
+      "INSERT OR IGNORE INTO series_dates (series_id, date, outcome) VALUES (?, ?, 'generated')",
+    )
+    .run(series.id, date);
+  if (inserted.changes === 0) return false;
+  const status = db
+    .prepare('SELECT id FROM project_statuses WHERE project_id = ? AND is_default = 1')
+    .get(series.project_id) as { id: string } | undefined;
+  if (!status) throw new Error('Project workflow is missing a default status');
+  // A milestone or tag in the trash is left out, as a new task would leave it out.
+  const milestoneLive =
+    series.milestone_id !== null &&
+    db
+      .prepare('SELECT 1 FROM milestones WHERE id = ? AND deleted_at IS NULL')
+      .get(series.milestone_id) !== undefined;
+  const milestone = milestoneLive ? series.milestone_id : null;
+  const last = db
+    .prepare('SELECT max(sort_key) AS k FROM tasks WHERE project_id = ? AND parent_task_id IS NULL')
+    .get(series.project_id) as { k: number | null };
+  const id = ctx.newId();
+  const now = nowIso(ctx);
+  db.prepare(
+    `INSERT INTO tasks (id, project_id, parent_task_id, status_id, title, description, priority,
+       start_date, due_date, sort_key, completed_at, created_at, updated_at, milestone_id,
+       series_id, occurrence_date)
+     VALUES (?, ?, NULL, ?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    series.project_id,
+    status.id,
+    series.title,
+    series.description,
+    series.priority,
+    date,
+    keyAfter(last.k),
+    now,
+    now,
+    milestone,
+    series.id,
+    date,
+  );
+  const tagIds = JSON.parse(series.tag_ids_json) as string[];
+  const addTag = db.prepare(
+    'INSERT OR IGNORE INTO task_tags (task_id, tag_id) SELECT ?, id FROM tags WHERE id = ?',
+  );
+  for (const tagId of tagIds) addTag.run(id, tagId);
+  recordActivity(ctx, {
+    kind: 'task',
+    id,
+    projectId: series.project_id,
+    title: series.title,
+    action: 'created',
+  });
+  return true;
+}
+
+/**
+ * Called inside the task update that closes an occurrence (done or cancelled). In completion
+ * mode it makes the next occurrence, one interval after today, unless an open one exists.
+ */
+export function afterOccurrenceClosed(ctx: ServiceContext, taskId: string): void {
+  const { db } = ctx;
+  const task = db.prepare('SELECT series_id FROM tasks WHERE id = ?').get(taskId) as
+    { series_id: string | null } | undefined;
+  if (!task?.series_id || !featureOn(ctx)) return;
+  const series = db.prepare(`${LIVE_SERIES} AND s.id = ?`).get(task.series_id) as
+    SeriesRow | undefined;
+  if (!series) return;
+  const rule = ruleOf(series);
+  if (rule.mode !== 'completion') return;
+  const open = db
+    .prepare(
+      `SELECT 1 FROM tasks t JOIN project_statuses s ON s.id = t.status_id
+       WHERE t.series_id = ? AND t.deleted_at IS NULL AND s.category IN ('todo', 'in_progress')`,
+    )
+    .get(series.id);
+  if (open) return;
+  const next = nextAfterCompletion(rule, today(ctx));
+  if (next) makeOccurrence(ctx, series, next);
+}
+
+/** Recurring tasks (L3.1–L3.3, ADR-0028). */
+export class RecurrenceService {
+  constructor(private readonly ctx: ServiceContext) {}
+
+  /**
+   * Makes a top-level task repeat, changes its rule, or (with null) stops the series. A task
+   * that does not repeat yet becomes the first occurrence: its due date is the rule's start.
+   * Occurrences are made by `generate`, which the channel runs straight after.
+   */
+  setRepeat(taskId: string, input: RecurrenceRule | null): Task {
+    const { db } = this.ctx;
+    const task = getTask(this.ctx, taskId);
+    if (task.parentTaskId !== null) {
+      throw new AppError('VALIDATION_FAILED', 'Only top-level tasks can repeat.');
+    }
+    const now = nowIso(this.ctx);
+    const event = (action: 'repeat_set' | 'repeat_stopped', newValue?: string) =>
+      recordActivity(this.ctx, {
+        kind: 'task',
+        id: task.id,
+        projectId: task.projectId,
+        title: task.title,
+        action,
+        ...(newValue ? { newValue } : {}),
+      });
+    db.transaction(() => {
+      if (input === null) {
+        if (task.seriesId === null) return;
+        db.prepare(
+          'UPDATE task_series SET stopped_at = ?, updated_at = ? WHERE id = ? AND stopped_at IS NULL',
+        ).run(now, now, task.seriesId);
+        event('repeat_stopped');
+        return;
+      }
+      const rule = recurrenceRuleSchema.parse(input);
+      if (task.seriesId !== null) {
+        // A changed rule applies to occurrences made from now on.
+        db.prepare(
+          'UPDATE task_series SET rule_json = ?, stopped_at = NULL, updated_at = ? WHERE id = ?',
+        ).run(JSON.stringify(rule), now, task.seriesId);
+        db.prepare(
+          "INSERT OR IGNORE INTO series_dates (series_id, date, outcome) VALUES (?, ?, 'generated')",
+        ).run(task.seriesId, task.occurrenceDate ?? rule.start);
+        event('repeat_set', describeRule(rule));
+        return;
+      }
+      const seriesId = this.ctx.newId();
+      db.prepare(
+        `INSERT INTO task_series (id, project_id, rule_json, title, description, priority,
+           tag_ids_json, milestone_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        seriesId,
+        task.projectId,
+        JSON.stringify(rule),
+        task.title,
+        task.description,
+        task.priority,
+        JSON.stringify(task.tagIds),
+        task.milestoneId,
+        now,
+        now,
+      );
+      // The start date may not come after the new due date.
+      const startDate =
+        task.startDate !== null && task.startDate > rule.start ? null : task.startDate;
+      db.prepare(
+        `UPDATE tasks SET series_id = ?, occurrence_date = ?, due_date = ?, start_date = ?,
+           updated_at = ? WHERE id = ?`,
+      ).run(seriesId, rule.start, rule.start, startDate, now, task.id);
+      db.prepare(
+        "INSERT INTO series_dates (series_id, date, outcome) VALUES (?, ?, 'generated')",
+      ).run(seriesId, rule.start);
+      event('repeat_set', describeRule(rule));
+    })();
+    return getTask(this.ctx, taskId);
+  }
+
+  getSeries(seriesId: string): SeriesInfo {
+    const row = this.ctx.db
+      .prepare('SELECT * FROM task_series WHERE id = ? AND deleted_at IS NULL')
+      .get(seriesId) as SeriesRow | undefined;
+    if (!row) throw notFound('Repeating task');
+    const rule = ruleOf(row);
+    let nextDate: string | null = null;
+    if (row.stopped_at === null && rule.mode === 'schedule') {
+      const done = ledger(this.ctx, row.id);
+      let after = today(this.ctx);
+      for (let i = 0; i < MAX_DATES && nextDate === null; i++) {
+        const next = nextOccurrence(rule, after);
+        if (next === null) break;
+        if (!done.has(next)) nextDate = next;
+        after = next;
+      }
+    }
+    return { id: row.id, rule, title: row.title, stoppedAt: row.stopped_at, nextDate };
+  }
+
+  /** Skips one occurrence: it gets the project's Cancelled status and is marked skipped. */
+  skipOccurrence(taskId: string): Task {
+    const { db } = this.ctx;
+    const task = getTask(this.ctx, taskId);
+    if (task.seriesId === null) {
+      throw new AppError(
+        'VALIDATION_FAILED',
+        'Only an occurrence of a repeating task can be skipped.',
+      );
+    }
+    const cancelled = db
+      .prepare(
+        "SELECT id FROM project_statuses WHERE project_id = ? AND category = 'cancelled' ORDER BY sort_key LIMIT 1",
+      )
+      .get(task.projectId) as { id: string } | undefined;
+    if (!cancelled) {
+      throw new AppError(
+        'CONFLICT',
+        "Add a Cancelled status to this project's workflow to skip occurrences.",
+      );
+    }
+    const now = nowIso(this.ctx);
+    db.transaction(() => {
+      db.prepare(
+        'UPDATE tasks SET status_id = ?, completed_at = NULL, skipped_at = ?, updated_at = ? WHERE id = ?',
+      ).run(cancelled.id, now, now, task.id);
+      recordActivity(this.ctx, {
+        kind: 'task',
+        id: task.id,
+        projectId: task.projectId,
+        title: task.title,
+        action: 'skipped',
+      });
+      afterOccurrenceClosed(this.ctx, task.id);
+    })();
+    return getTask(this.ctx, taskId);
+  }
+
+  /**
+   * Makes every missing schedule occurrence up to today, and the next one after today, for each
+   * live series. At most 60 per series per run; the rest come on the next run. Returns how many
+   * tasks were made. Running twice changes nothing: the ledger holds every date made.
+   */
+  generate(day = today(this.ctx)): number {
+    if (!featureOn(this.ctx)) return 0;
+    const { db } = this.ctx;
+    return db.transaction(() => {
+      let made = 0;
+      const all = db.prepare(LIVE_SERIES).all() as SeriesRow[];
+      for (const series of all) {
+        const rule = ruleOf(series);
+        if (rule.mode !== 'schedule') continue;
+        const done = ledger(this.ctx, series.id);
+        const due = occurrencesBetween(rule, rule.start, day, Number.MAX_SAFE_INTEGER).filter(
+          (date) => !done.has(date),
+        );
+        let count = 0;
+        for (const date of due) {
+          if (count >= MAX_DATES) break;
+          if (makeOccurrence(this.ctx, series, date)) count++;
+        }
+        if (count < MAX_DATES && count === due.length) {
+          const next = nextOccurrence(rule, day);
+          if (next !== null && !done.has(next) && makeOccurrence(this.ctx, series, next)) count++;
+        }
+        made += count;
+      }
+      return made;
+    })();
+  }
+
+  /** The category of an occurrence's status, for callers that check closing. */
+  static closes(from: StatusCategory, to: StatusCategory): boolean {
+    const closed = (c: StatusCategory) => c === 'done' || c === 'cancelled';
+    return !closed(from) && closed(to);
+  }
+}

@@ -16,6 +16,7 @@ import { NoteService } from './notes';
 import { ensureInbox, ProjectService } from './projects';
 import { SearchService } from './search';
 import { FeatureUsageService } from './features';
+import { RecurrenceService } from './recurrence';
 import { SettingsService } from './settings';
 import { StatusService } from './statuses';
 import { SwitcherService } from './switcher';
@@ -47,6 +48,7 @@ export interface ProfileServices {
   search: SearchService;
   switcher: SwitcherService;
   settings: SettingsService;
+  recurrence: RecurrenceService;
   features: FeatureUsageService;
   dashboard: DashboardService;
 }
@@ -73,6 +75,7 @@ export function createProfileServices(ctx: ServiceContext): ProfileServices {
     search: new SearchService(ctx),
     switcher: new SwitcherService(ctx),
     settings: new SettingsService(ctx),
+    recurrence: new RecurrenceService(ctx),
     features: new FeatureUsageService(ctx),
     dashboard: new DashboardService(ctx),
   };
@@ -94,6 +97,8 @@ export function runProfileMaintenance(
   const days = new SettingsService(ctx).get().activityRetentionDays;
   const expired = new ActivityService(ctx).purgeOlderThan(days);
   if (expired > 0) logger.info('activity.purged', { events: expired });
+  const occurrences = new RecurrenceService(ctx).generate();
+  if (occurrences > 0) logger.info('recurrence.generated', { tasks: occurrences });
   const removedFiles = new AttachmentService(ctx).cleanUp();
   if (removedFiles > 0) logger.info('attachments.removed_unused', { files: removedFiles });
   if (purged > 0) logger.info('trash.purged', { batches: purged });

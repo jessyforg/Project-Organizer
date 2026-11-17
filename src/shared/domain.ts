@@ -420,7 +420,11 @@ export type ActivityAction =
   | 'trashed'
   | 'restored'
   | 'attachment_added'
-  | 'attachment_removed';
+  | 'attachment_removed'
+  /** Recurring tasks (ADR-0028). */
+  | 'repeat_set'
+  | 'repeat_stopped'
+  | 'skipped';
 
 /** What `changed` events change (ADR-0021). */
 export type ActivityField =

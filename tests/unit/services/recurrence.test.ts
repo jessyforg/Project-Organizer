@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTED_TABLES } from '../../../src/main/backup/manifest';
-import { setupProfile } from './setup';
+import type { RecurrenceRule } from '../../../src/shared/recurrence';
+import { expectAppError, setupProfile, statusOf } from './setup';
 
 describe('schema v12 (recurring tasks)', () => {
   it('starts tasks and projects without a series or progress rules', async () => {
@@ -32,5 +33,146 @@ describe('schema v12 (recurring tasks)', () => {
 
   it('counts the new tables in backups and exports', () => {
     expect(COUNTED_TABLES).toEqual(expect.arrayContaining(['task_series', 'series_dates']));
+  });
+});
+
+// The test clock starts on 2026-03-10.
+const daily = (start = '2026-03-10', extra: Partial<RecurrenceRule> = {}): RecurrenceRule => ({
+  frequency: 'daily',
+  interval: 1,
+  mode: 'schedule',
+  start,
+  ...extra,
+});
+
+async function repeating(rule = daily()) {
+  const p = await setupProfile();
+  const project = p.projects.create({ name: 'Site' });
+  const tag = p.tags.create({ name: 'Ops' });
+  const milestone = p.milestones.create({ projectId: project.id, name: 'Launch' });
+  const first = p.tasks.create({
+    title: 'Check backups',
+    projectId: project.id,
+    priority: 'high',
+    tagIds: [tag.id],
+    milestoneId: milestone.id,
+  });
+  const task = p.recurrence.setRepeat(first.id, rule);
+  const occurrences = () =>
+    p.db
+      .prepare(
+        'SELECT id, occurrence_date AS date FROM tasks WHERE series_id = ? ORDER BY occurrence_date',
+      )
+      .all(task.seriesId) as { id: string; date: string }[];
+  return { p, project, tag, milestone, task, occurrences };
+}
+
+describe('RecurrenceService', () => {
+  it('makes a task the first occurrence, then generates each date once', async () => {
+    const { p, task, occurrences } = await repeating();
+    expect(task).toMatchObject({ occurrenceDate: '2026-03-10', dueDate: '2026-03-10' });
+    expect(task.seriesId).not.toBeNull();
+    expect(p.recurrence.generate()).toBe(1);
+    expect(occurrences().map((o) => o.date)).toEqual(['2026-03-10', '2026-03-11']);
+    expect(p.recurrence.generate()).toBe(0);
+  });
+
+  it('catches up missed days as overdue occurrences, copying the task', async () => {
+    const { p, tag, milestone, occurrences } = await repeating();
+    p.recurrence.generate();
+    p.time.advanceDays(3);
+    expect(p.recurrence.generate()).toBe(3);
+    expect(occurrences().map((o) => o.date)).toEqual([
+      '2026-03-10',
+      '2026-03-11',
+      '2026-03-12',
+      '2026-03-13',
+      '2026-03-14',
+    ]);
+    const latest = p.tasks.get(occurrences().at(-1)!.id);
+    expect(latest).toMatchObject({
+      title: 'Check backups',
+      priority: 'high',
+      tagIds: [tag.id],
+      milestoneId: milestone.id,
+      dueDate: '2026-03-14',
+      statusCategory: 'todo',
+    });
+  });
+
+  it('makes at most 60 occurrences of a series in one run', async () => {
+    const { p, occurrences } = await repeating(daily('2025-11-30'));
+    expect(p.recurrence.generate()).toBe(60);
+    expect(p.recurrence.generate()).toBe(41);
+    expect(occurrences()).toHaveLength(102);
+  });
+
+  it('never remakes an occurrence deleted for good', async () => {
+    const { p, occurrences } = await repeating();
+    p.recurrence.generate();
+    const tomorrow = occurrences()[1]!;
+    const { batchId } = p.trash.trashTask(tomorrow.id);
+    p.trash.deletePermanently(batchId);
+    expect(p.recurrence.generate()).toBe(0);
+    expect(occurrences().map((o) => o.date)).toEqual(['2026-03-10']);
+  });
+
+  it('after completion: exactly one next occurrence, even when reopened and completed again', async () => {
+    const { p, task, occurrences } = await repeating(
+      daily('2026-03-10', { mode: 'completion', interval: 2 }),
+    );
+    expect(p.recurrence.generate()).toBe(0);
+    p.tasks.setCompleted(task.id, true);
+    expect(occurrences().map((o) => o.date)).toEqual(['2026-03-10', '2026-03-12']);
+    p.tasks.setCompleted(task.id, false);
+    p.tasks.setCompleted(task.id, true);
+    expect(occurrences()).toHaveLength(2);
+  });
+
+  it('skips an occurrence: cancelled, marked, and recorded', async () => {
+    const { p, task } = await repeating();
+    const skipped = p.recurrence.skipOccurrence(task.id);
+    expect(skipped.statusCategory).toBe('cancelled');
+    expect(skipped.skippedAt).not.toBeNull();
+    expect(p.activity.forItem({ kind: 'task', id: task.id, limit: 10 })[0]?.action).toBe('skipped');
+  });
+
+  it('refuses to skip without a Cancelled status', async () => {
+    const { p, project, task } = await repeating();
+    const cancelled = statusOf(p, project.id, 'cancelled');
+    p.statuses.remove({
+      id: cancelled.id,
+      replacementStatusId: statusOf(p, project.id, 'todo').id,
+    });
+    await expectAppError(() => p.recurrence.skipOccurrence(task.id), 'CONFLICT');
+  });
+
+  it('stops repeating and keeps the occurrences', async () => {
+    const { p, task, occurrences } = await repeating();
+    p.recurrence.generate();
+    p.recurrence.setRepeat(task.id, null);
+    p.time.advanceDays(5);
+    expect(p.recurrence.generate()).toBe(0);
+    expect(occurrences()).toHaveLength(2);
+  });
+
+  it('makes nothing for archived projects; a trashed project takes its series along', async () => {
+    const { p, project, occurrences } = await repeating();
+    p.projects.archive(project.id);
+    p.time.advanceDays(2);
+    expect(p.recurrence.generate()).toBe(0);
+    p.projects.unarchive(project.id);
+    const { batchId } = p.trash.trashProject(project.id);
+    expect(p.recurrence.generate()).toBe(0);
+    p.trash.restore(batchId);
+    expect(p.recurrence.generate()).toBeGreaterThan(0);
+    expect(occurrences().length).toBeGreaterThan(1);
+  });
+
+  it('refuses to repeat a subtask', async () => {
+    const p = await setupProfile();
+    const parent = p.tasks.create({ title: 'Parent' });
+    const child = p.tasks.create({ title: 'Child', parentTaskId: parent.id });
+    await expectAppError(() => p.recurrence.setRepeat(child.id, daily()), 'VALIDATION_FAILED');
   });
 });

@@ -44,6 +44,12 @@ export function describeActivity(event: ActivityEvent, today: string): string {
       return `Added the file ${quote(to ?? '')}`;
     case 'attachment_removed':
       return `Removed the file ${quote(from ?? '')}`;
+    case 'repeat_set':
+      return `Repeats: ${to ?? ''}`;
+    case 'repeat_stopped':
+      return 'Stopped repeating';
+    case 'skipped':
+      return 'Skipped this occurrence';
     case 'changed':
       // A custom field's value, with the field's name (ADR-0023).
       if (event.field?.startsWith('custom:')) {
