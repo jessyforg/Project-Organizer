@@ -63,11 +63,13 @@ function fromUtc(ms: number): string {
   return format(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
 }
 
-function plusDays(date: string, days: number): string {
+/** A date some days later (or earlier, when negative). */
+export function plusDays(date: string, days: number): string {
   return fromUtc(toUtc(date) + days * 86_400_000);
 }
 
-function weekday(date: string): number {
+/** 0 = Sunday … 6 = Saturday. */
+export function weekday(date: string): number {
   return new Date(toUtc(date)).getUTCDay();
 }
 

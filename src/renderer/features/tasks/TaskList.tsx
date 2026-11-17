@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RepeatBadge } from '../recurrence/RepeatField';
 import { ChevronDown, ChevronRight, Link2, ListTree, Tag as TagIcon } from 'lucide-react';
 import type { Project, StatusCategory, Tag, Task, WorkflowStatus } from '@shared/domain';
 import { useNavigation } from '../../app/navigation';
@@ -167,6 +168,7 @@ export function TaskRow({
       <button type="button" className="task-row__main" onClick={() => openTask(task.id)}>
         <span className="task-row__title">{task.title}</span>
         <span className="task-row__meta">
+          <RepeatBadge task={task} />
           {project && (
             <span>
               <Swatch color={project.color} />

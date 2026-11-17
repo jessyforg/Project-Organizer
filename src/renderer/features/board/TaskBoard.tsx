@@ -1,4 +1,5 @@
 import { useId, useState, type DragEvent } from 'react';
+import { RepeatBadge } from '../recurrence/RepeatField';
 import { Flag, ListTree, MoveRight } from 'lucide-react';
 import type { Milestone, Project, Task, WorkflowStatus } from '@shared/domain';
 import { LIMITS } from '@shared/schemas';
@@ -190,6 +191,7 @@ function BoardCard({
           {task.title}
         </button>
         <div className="card__meta">
+          <RepeatBadge task={task} />
           <PriorityLabel priority={task.priority} />
           {due && <span className={`due due--${due.state}`}>{due.label}</span>}
           {task.subtaskCount > 0 && (

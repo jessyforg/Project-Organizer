@@ -12,6 +12,7 @@ import { ConfirmDialog, ErrorNotice, Loading } from '../../components/ui';
 import { CATEGORY_LABEL, formatTimestamp, plural, PRIORITY_LABEL } from '../../lib/format';
 import { ActivityList } from '../activity/ActivityList';
 import { TaskFields } from '../fields/TaskFields';
+import { RepeatField } from '../recurrence/RepeatField';
 import { CompleteCheckbox } from './CompleteCheckbox';
 import { useLookups } from './useLookups';
 import { useTaskActions } from './useTaskActions';
@@ -256,6 +257,7 @@ function TaskEditor({ task }: { task: Task }) {
         </div>
       )}
 
+      <RepeatField task={task} />
       <TaskTags task={task} />
       {isOn('customFields') && (
         <TaskFields
