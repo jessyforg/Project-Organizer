@@ -6,6 +6,7 @@ import type {
   ProjectState,
   StatusCategory,
 } from '@shared/domain';
+import { resumeSeriesOfProject } from './recurrence';
 import type { CreateProjectInput, UpdateProjectInput } from '@shared/schemas';
 import type { Db } from '../db/connection';
 import { computeProgress, type ProgressRules } from '../domain/progress';
@@ -237,6 +238,7 @@ export class ProjectService {
       this.ctx.db
         .prepare('UPDATE projects SET archived_at = NULL, updated_at = ? WHERE id = ?')
         .run(nowIso(this.ctx), id);
+      resumeSeriesOfProject(this.ctx, id);
       this.record(id, 'unarchived');
     })();
     return this.get(id);

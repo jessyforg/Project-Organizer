@@ -34,11 +34,16 @@ Tasks need to repeat: daily, weekly, monthly, yearly, or at an interval of each,
 - **The cap:** at most 60 occurrences per series per run. A series left for months fills in over the following runs instead of freezing the app.
 - **Completion mode:** the next occurrence is made inside the task update that closes the current one (done, cancelled, or skipped), and only when the series has no open occurrence. Reopening and completing again makes nothing more, because the ledger already has the date.
 - **Archived projects** make no occurrences.
+- **Repeats from (`active_from`):** each series has a "repeats from" date. A new series starts at its rule's start, which may be in the past, so missed dates are made. Changing a rule, resuming a stopped series, and bringing a project back from the archive or the trash all set it to today, so none of those fill in the past as a pile of overdue tasks.
+- **Completion mode with no open occurrence:** each run gives such a series its next occurrence, one interval after the last one closed and not before today. This covers an occurrence completed while the feature was off, or an open one deleted.
 - **Recurring tasks switched off:** nothing is made. The day it was switched off is stored in settings (`recurrenceOffSince`). Switching it back on records every schedule date from then until yesterday as skipped (with no task), then generates as usual.
 
 ### Occurrences
 
 - **Copied fields:** an occurrence copies the series' title, description, priority, live tags, and a live milestone, and gets the default status with the due date on its date. Changing the rule applies to occurrences made from then on; existing ones keep their values.
+- **Edits carry forward:** editing the title, description, priority, or tags of a series' latest occurrence updates the series copy, so later occurrences follow.
+- **Moving an occurrence** to another project moves its series too, and clears its milestone.
+- **Reopening a skipped occurrence** clears its "Skipped" mark.
 - **Skip** sets the project's first Cancelled status and `skipped_at`, and records the activity "Skipped this occurrence". A project whose workflow has no Cancelled status cannot skip; the message says how to add one.
 - **"Stop repeating"** sets `stopped_at`. Existing occurrences are kept, and setting a rule again resumes the series.
 - **Making a task repeat:** the task becomes the first occurrence, and its due date is the rule's start (today if it had none). It stays the first occurrence even if its date is not one of the chosen weekdays.

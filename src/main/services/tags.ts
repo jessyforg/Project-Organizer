@@ -1,4 +1,5 @@
 import type { Tag, TagUsage } from '@shared/domain';
+import { syncSeriesFromLatest } from './recurrence';
 import type { CreateTagInput, UpdateTagInput } from '@shared/schemas';
 import { nameKey } from '../domain/text';
 import { notFound, nowIso, placeholders, withUniqueName, type ServiceContext } from './context';
@@ -72,6 +73,7 @@ export class TagService {
 
   setTaskTags(taskId: string, tagIds: string[]): void {
     this.replaceLinks('task_tags', 'task_id', 'tasks', 'Task', taskId, tagIds);
+    syncSeriesFromLatest(this.ctx, taskId);
   }
 
   setProjectTags(projectId: string, tagIds: string[]): void {

@@ -10,7 +10,7 @@ import {
   type ProjectedOccurrence,
   type SeriesInfo,
 } from '@shared/recurrence';
-import { addDays } from '../domain/dates';
+import { addDays, localIsoDate } from '../domain/dates';
 import { keyAfter } from '../domain/sort-keys';
 import { AppError } from '../errors';
 import { recordActivity } from './activity';
@@ -27,6 +27,7 @@ interface SeriesRow {
   tag_ids_json: string;
   milestone_id: string | null;
   stopped_at: string | null;
+  active_from: string;
 }
 
 /** The most upcoming dates the calendar asks for at once. */
@@ -162,6 +163,83 @@ export function afterOccurrenceClosed(ctx: ServiceContext, taskId: string): void
   if (next) makeOccurrence(ctx, series, next);
 }
 
+/**
+ * A completion-based series with no open occurrence (completed while Recurring tasks was off, or
+ * its open one deleted) gets its next occurrence: one interval after the last one closed, but
+ * not before today.
+ */
+function repairCompletion(
+  ctx: ServiceContext,
+  series: SeriesRow,
+  rule: RecurrenceRule,
+  day: string,
+): boolean {
+  const { db } = ctx;
+  const open = db
+    .prepare(
+      `SELECT 1 FROM tasks t JOIN project_statuses s ON s.id = t.status_id
+       WHERE t.series_id = ? AND t.deleted_at IS NULL AND s.category IN ('todo', 'in_progress')`,
+    )
+    .get(series.id);
+  if (open) return false;
+  const last = db
+    .prepare(
+      `SELECT coalesce(completed_at, skipped_at, updated_at) AS closed FROM tasks
+       WHERE series_id = ? ORDER BY occurrence_date DESC LIMIT 1`,
+    )
+    .get(series.id) as { closed: string } | undefined;
+  const closedOn = last ? localIsoDate(new Date(last.closed)) : day;
+  const done = ledger(ctx, series.id);
+  let next = nextAfterCompletion(rule, closedOn);
+  if (next !== null && next < day) next = day;
+  for (let i = 0; next !== null && done.has(next) && i < MAX_DATES; i++) {
+    next = nextAfterCompletion(rule, next);
+  }
+  return next !== null && !done.has(next) && makeOccurrence(ctx, series, next);
+}
+
+/**
+ * Keeps a live series' copy in step with its latest occurrence, so an edited title, description,
+ * priority, or tags carry on to the occurrences made after it.
+ */
+export function syncSeriesFromLatest(ctx: ServiceContext, taskId: string): void {
+  const { db } = ctx;
+  const row = db
+    .prepare(
+      `SELECT t.series_id, t.occurrence_date, t.title, t.description, t.priority,
+         (SELECT json_group_array(tag_id) FROM task_tags WHERE task_id = t.id) AS tag_ids
+       FROM tasks t WHERE t.id = ? AND t.deleted_at IS NULL`,
+    )
+    .get(taskId) as
+    | {
+        series_id: string | null;
+        occurrence_date: string | null;
+        title: string;
+        description: string | null;
+        priority: string | null;
+        tag_ids: string;
+      }
+    | undefined;
+  if (!row?.series_id || row.occurrence_date === null) return;
+  const later = db
+    .prepare(
+      'SELECT 1 FROM tasks WHERE series_id = ? AND deleted_at IS NULL AND occurrence_date > ?',
+    )
+    .get(row.series_id, row.occurrence_date);
+  if (later) return;
+  db.prepare(
+    `UPDATE task_series SET title = ?, description = ?, priority = ?, tag_ids_json = ?,
+       updated_at = ? WHERE id = ? AND deleted_at IS NULL`,
+  ).run(row.title, row.description, row.priority, row.tag_ids, nowIso(ctx), row.series_id);
+}
+
+/** Series come back from the archive or the trash without filling in the time away. */
+export function resumeSeriesOfProject(ctx: ServiceContext, projectId: string): void {
+  ctx.db
+    .prepare('UPDATE task_series SET active_from = ? WHERE project_id = ?')
+    .run(today(ctx), projectId);
+}
+
 /** Recurring tasks (L3.1–L3.3, ADR-0028). */
 export class RecurrenceService {
   constructor(private readonly ctx: ServiceContext) {}
@@ -199,9 +277,11 @@ export class RecurrenceService {
       const rule = recurrenceRuleSchema.parse(input);
       if (task.seriesId !== null) {
         // A changed rule applies to occurrences made from now on.
+        // A changed or resumed rule fills in nothing before today.
         db.prepare(
-          'UPDATE task_series SET rule_json = ?, stopped_at = NULL, updated_at = ? WHERE id = ?',
-        ).run(JSON.stringify(rule), now, task.seriesId);
+          `UPDATE task_series SET rule_json = ?, stopped_at = NULL, active_from = ?, updated_at = ?
+           WHERE id = ?`,
+        ).run(JSON.stringify(rule), today(this.ctx), now, task.seriesId);
         db.prepare(
           "INSERT OR IGNORE INTO series_dates (series_id, date, outcome) VALUES (?, ?, 'generated')",
         ).run(task.seriesId, task.occurrenceDate ?? rule.start);
@@ -211,8 +291,8 @@ export class RecurrenceService {
       const seriesId = this.ctx.newId();
       db.prepare(
         `INSERT INTO task_series (id, project_id, rule_json, title, description, priority,
-           tag_ids_json, milestone_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           tag_ids_json, milestone_id, active_from, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         seriesId,
         task.projectId,
@@ -222,6 +302,7 @@ export class RecurrenceService {
         task.priority,
         JSON.stringify(task.tagIds),
         task.milestoneId,
+        rule.start,
         now,
         now,
       );
@@ -311,9 +392,13 @@ export class RecurrenceService {
       const all = db.prepare(LIVE_SERIES).all() as SeriesRow[];
       for (const series of all) {
         const rule = ruleOf(series);
-        if (rule.mode !== 'schedule') continue;
+        if (rule.mode !== 'schedule') {
+          if (repairCompletion(this.ctx, series, rule, day)) made++;
+          continue;
+        }
         const done = ledger(this.ctx, series.id);
-        const due = occurrencesBetween(rule, rule.start, day, Number.MAX_SAFE_INTEGER).filter(
+        const from = series.active_from > rule.start ? series.active_from : rule.start;
+        const due = occurrencesBetween(rule, from, day, Number.MAX_SAFE_INTEGER).filter(
           (date) => !done.has(date),
         );
         let count = 0;
@@ -396,8 +481,9 @@ export class RecurrenceService {
     for (const row of rows) {
       const rule = ruleOf(row);
       if (rule.mode !== 'schedule') continue;
-      const from =
+      let from =
         row.last_date && row.last_date >= range.from ? addDays(row.last_date, 1) : range.from;
+      if (row.active_from > from) from = row.active_from;
       if (from > range.to) continue;
       for (const date of occurrencesBetween(rule, from, range.to, MAX_PROJECTED - out.length)) {
         out.push({

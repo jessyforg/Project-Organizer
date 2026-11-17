@@ -4,6 +4,7 @@ import {
   type TaskTrashPreview,
   type TrashEntry,
 } from '@shared/domain';
+import { resumeSeriesOfProject } from './recurrence';
 import { daysAfter, daysBefore } from '../domain/dates';
 import { AppError } from '../errors';
 import { notFound, nowIso, placeholders, type ServiceContext } from './context';
@@ -285,6 +286,7 @@ export class TrashService {
       db.prepare(
         'UPDATE task_series SET deleted_at = NULL, deletion_batch_id = NULL, updated_at = ? WHERE deletion_batch_id = ?',
       ).run(now, batchId);
+      for (const p of projects) resumeSeriesOfProject(this.ctx, p.id);
       // A restored field must not clash with a live field given its name meanwhile.
       try {
         db.prepare(

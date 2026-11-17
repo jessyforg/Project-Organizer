@@ -15,7 +15,7 @@ import type {
 } from '@shared/schemas';
 import { addDays } from '../domain/dates';
 import { recordActivity } from './activity';
-import { afterOccurrenceClosed, RecurrenceService } from './recurrence';
+import { afterOccurrenceClosed, RecurrenceService, syncSeriesFromLatest } from './recurrence';
 import { toFtsQuery } from '../domain/fts';
 import { evenlySpacedKeys, keyAfter, keyBetween } from '../domain/sort-keys';
 import { AppError } from '../errors';
@@ -250,6 +250,10 @@ export class TaskService {
           .prepare('UPDATE tasks SET milestone_id = ? WHERE id = ?')
           .run(input.milestoneId, input.id);
       }
+      // Reopening a skipped occurrence clears its mark (ADR-0028).
+      if (current.skippedAt !== null && status.category !== 'cancelled') {
+        this.ctx.db.prepare('UPDATE tasks SET skipped_at = NULL WHERE id = ?').run(input.id);
+      }
       // Closing an occurrence of a completion-based series makes the next one (ADR-0028).
       if (
         current.seriesId !== null &&
@@ -257,6 +261,7 @@ export class TaskService {
       ) {
         afterOccurrenceClosed(this.ctx, input.id);
       }
+      if (current.seriesId !== null) syncSeriesFromLatest(this.ctx, input.id);
       this.recordChanges(current, {
         title: next.title,
         statusId: status.id,
@@ -354,6 +359,11 @@ export class TaskService {
         `UPDATE tasks SET project_id = ?, status_id = ?, completed_at = ?, sort_key = ?,
            updated_at = ?, milestone_id = NULL WHERE id = ?`,
       );
+      // A repeating task's series moves with it, so later occurrences follow (ADR-0028).
+      db.prepare(
+        `UPDATE task_series SET project_id = ?, milestone_id = NULL
+         WHERE id = (SELECT series_id FROM tasks WHERE id = ?)`,
+      ).run(input.projectId, input.id);
       const moveOne = (
         id: string,
         category: StatusCategory,

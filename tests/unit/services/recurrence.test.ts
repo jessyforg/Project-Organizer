@@ -22,8 +22,8 @@ describe('schema v12 (recurring tasks)', () => {
     const child = p.tasks.create({ title: 'Child', parentTaskId: parent.id });
     p.db
       .prepare(
-        `INSERT INTO task_series (id, project_id, rule_json, title, created_at, updated_at)
-         VALUES ('s1', ?, '{}', 'Check', 'x', 'x')`,
+        `INSERT INTO task_series (id, project_id, rule_json, title, active_from, created_at, updated_at)
+         VALUES ('s1', ?, '{}', 'Check', '2026-03-10', 'x', 'x')`,
       )
       .run(project.id);
     expect(() =>
@@ -237,5 +237,113 @@ describe('upcoming occurrences for the calendar (L3.4)', () => {
     const { p } = await repeating();
     p.settings.update({ features: { recurrence: false } });
     expect(p.recurrence.projected({ from: '2026-03-01', to: '2026-03-31' })).toEqual([]);
+  });
+});
+
+describe('review fixes (stage 2)', () => {
+  const weeklyMon = (start: string): RecurrenceRule => ({
+    frequency: 'weekly',
+    interval: 1,
+    weekdays: [1],
+    mode: 'schedule',
+    start,
+  });
+
+  it('a changed rule makes no past occurrences', async () => {
+    // 2026-03-10 is a Tuesday; the series started on Monday 2026-01-05.
+    const { p, task, occurrences } = await repeating(weeklyMon('2026-01-05'));
+    while (p.recurrence.generate() > 0);
+    const before = occurrences().length;
+    p.recurrence.setRepeat(task.id, { ...weeklyMon('2026-01-05'), weekdays: [2] });
+    p.recurrence.generate();
+    const added = occurrences()
+      .slice(before)
+      .map((o) => o.date);
+    expect(added.every((d) => d >= '2026-03-10')).toBe(true);
+  });
+
+  it('resuming a stopped series makes no occurrences for the stopped time', async () => {
+    const { p, task, occurrences } = await repeating();
+    p.recurrence.generate();
+    p.recurrence.setRepeat(task.id, null);
+    p.time.advanceDays(10);
+    p.recurrence.setRepeat(task.id, daily('2026-03-10'));
+    p.recurrence.generate();
+    expect(occurrences().map((o) => o.date)).toEqual([
+      '2026-03-10',
+      '2026-03-11',
+      '2026-03-20',
+      '2026-03-21',
+    ]);
+  });
+
+  it('an unarchived or restored project makes no occurrences for the time away', async () => {
+    const { p, project, occurrences } = await repeating();
+    p.recurrence.generate();
+    p.projects.archive(project.id);
+    p.time.advanceDays(5);
+    p.projects.unarchive(project.id);
+    p.recurrence.generate();
+    expect(occurrences().map((o) => o.date)).toEqual([
+      '2026-03-10',
+      '2026-03-11',
+      '2026-03-15',
+      '2026-03-16',
+    ]);
+    const { batchId } = p.trash.trashProject(project.id);
+    p.time.advanceDays(5);
+    p.trash.restore(batchId);
+    p.recurrence.generate();
+    expect(
+      occurrences()
+        .map((o) => o.date)
+        .slice(-2),
+    ).toEqual(['2026-03-20', '2026-03-21']);
+  });
+
+  it('moving an occurrence takes its series to the new project', async () => {
+    const { p, task, occurrences } = await repeating();
+    const other = p.projects.create({ name: 'Other' });
+    p.tasks.move({ id: task.id, projectId: other.id });
+    p.time.advanceDays(2);
+    p.recurrence.generate();
+    const latest = p.tasks.get(occurrences().at(-1)!.id);
+    expect(latest.projectId).toBe(other.id);
+    expect(latest.milestoneId).toBeNull();
+  });
+
+  it('repairs a completion series left without an open occurrence', async () => {
+    const { p, task, occurrences } = await repeating(
+      daily('2026-03-10', { mode: 'completion', interval: 2 }),
+    );
+    p.settings.update({ features: { recurrence: false } });
+    p.tasks.setCompleted(task.id, true);
+    p.settings.update({ features: {} });
+    expect(occurrences()).toHaveLength(2);
+    expect(occurrences()[1]!.date).toBe('2026-03-12');
+  });
+
+  it('carries edits of the latest occurrence to later ones', async () => {
+    const { p, occurrences } = await repeating();
+    p.recurrence.generate();
+    const latest = occurrences().at(-1)!;
+    const tag = p.tags.create({ name: 'Garden' });
+    p.tasks.update({ id: latest.id, title: 'Check offsite backups', priority: 'urgent' });
+    p.tags.setTaskTags(latest.id, [tag.id]);
+    p.time.advanceDays(1);
+    p.recurrence.generate();
+    const next = p.tasks.get(occurrences().at(-1)!.id);
+    expect(next).toMatchObject({
+      title: 'Check offsite backups',
+      priority: 'urgent',
+      tagIds: [tag.id],
+    });
+  });
+
+  it('a reopened skipped occurrence is no longer marked skipped', async () => {
+    const { p, project, task } = await repeating();
+    p.recurrence.skipOccurrence(task.id);
+    const reopened = p.tasks.update({ id: task.id, statusId: statusOf(p, project.id, 'todo').id });
+    expect(reopened.task.skippedAt).toBeNull();
   });
 });

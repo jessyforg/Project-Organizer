@@ -37,6 +37,23 @@ Newest entries first.
 - 35 of 35 end-to-end tests pass, in two consecutive full runs, including workflow 32. The new axe scans cover the Repeat dialog and the calendar with upcoming repeats, in light and dark.
 - Screenshots reviewed in light and dark: task details with a repeat, the Repeat dialog, and the calendar.
 
+**Final review (a separate reviewer; verdict "with fixes").** Fixed, each with a test shown to fail first:
+- **Pile of overdue tasks:** changing a rule, resuming a stopped series, and bringing a project back from the archive or the trash filled in every past date as overdue tasks. Each series now has a "repeats from" date.
+- **Moving an occurrence** to another project left its series making tasks in the old project.
+- **Completion series:** one left without an open occurrence (for example, completed while the feature was off) never made another.
+- **Edits:** changes to the latest occurrence's title, description, priority, and tags did not carry on to later occurrences.
+- **"Skipped" mark:** a reopened skipped occurrence kept it.
+
+All 737 unit and component tests pass; 35 of 35 end-to-end tests pass.
+
+**Deferred minors from the review:**
+- Skipping an already closed occurrence through the API is not refused (the UI offers skip only on open ones).
+- The switch's off/on handling runs after the settings write, not in the same transaction.
+- The hidden skipped rule still applies while the feature is off.
+- The calendar's 200-entry cap is filled series by series.
+- A doc comment in `CalendarPage.tsx` sits above the wrong function.
+- `generate()` walks from each series' start date (fast enough now; "repeats from" limits it for edited series).
+
 **Not done in this stage:**
 - Templates do not carry repeat rules.
 - Occurrences made by the hourly timer show in the window on its next refresh.

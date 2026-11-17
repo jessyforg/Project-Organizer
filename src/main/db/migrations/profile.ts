@@ -477,6 +477,9 @@ export const profileMigrations: readonly Migration[] = [
         tag_ids_json TEXT NOT NULL DEFAULT '[]',
         milestone_id TEXT REFERENCES milestones(id) ON DELETE SET NULL,
         stopped_at TEXT,
+        -- Dates before this are never filled in: set when a rule changes, a series resumes, or
+        -- its project comes back from the archive or the trash (no pile of overdue tasks).
+        active_from TEXT NOT NULL,
         deleted_at TEXT,
         deletion_batch_id TEXT,
         created_at TEXT NOT NULL,
