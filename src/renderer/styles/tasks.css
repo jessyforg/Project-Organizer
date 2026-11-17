@@ -54,8 +54,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  min-height: 48px;
-  padding: 6px var(--space-4) 6px var(--space-3);
+  min-height: var(--task-row-height);
+  padding: var(--task-row-padding) var(--space-4) var(--task-row-padding) var(--space-3);
   transition: background-color var(--duration-fast) var(--ease);
 }
 

@@ -62,12 +62,13 @@
   /* Type: one family; sizes form a gentle scale */
   --font: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
   --font-mono: Consolas, 'Cascadia Mono', monospace;
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-md: 14px;
-  --text-lg: 16px;
-  --text-xl: 20px;
-  --text-2xl: 24px;
+  /* Sizes scale with the profile's text size (L6.13); --text-scale is set on <html>. */
+  --text-xs: calc(12px * var(--text-scale, 1));
+  --text-sm: calc(13px * var(--text-scale, 1));
+  --text-md: calc(14px * var(--text-scale, 1));
+  --text-lg: calc(16px * var(--text-scale, 1));
+  --text-xl: calc(20px * var(--text-scale, 1));
+  --text-2xl: calc(24px * var(--text-scale, 1));
   --leading: 1.5;
 
   /* Space (4 px base) */
@@ -78,6 +79,12 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
+
+  /* Row heights; compact density (L6.13) makes them smaller. The table's must match
+     ROW_HEIGHTS in TaskTable.tsx. */
+  --table-row-height: 40px;
+  --task-row-height: 48px;
+  --task-row-padding: 6px;
 
   /* Shape and depth */
   --radius-sm: 4px;
@@ -176,4 +183,14 @@
   --shadow-md: 0 4px 12px rgb(0 0 0 / 40%);
   --shadow-overlay: 0 16px 40px rgb(0 0 0 / 55%);
   --backdrop: rgb(0 0 0 / 55%);
+}
+
+/* Compact density (L6.13): tighter spacing and rows, the same text size. */
+:root[data-density='compact'] {
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --table-row-height: 32px;
+  --task-row-height: 38px;
+  --task-row-padding: 4px;
 }

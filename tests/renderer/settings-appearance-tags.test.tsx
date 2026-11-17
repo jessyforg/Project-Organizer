@@ -29,6 +29,7 @@ afterEach(() => {
   delete root.dataset['accent'];
   delete root.dataset['surface'];
   delete root.dataset['theme'];
+  delete root.dataset['density'];
 });
 
 describe('describeUsage', () => {
@@ -101,6 +102,27 @@ describe('Settings → Appearance', () => {
     expect(root.style.getPropertyValue('--bg')).toBe('#f6f4f0');
     await waitFor(() =>
       expect(backend.callsTo('settings:update')).toEqual([{ accent: 'teal' }, { surface: 'warm' }]),
+    );
+  });
+
+  it('applies and saves text size and density (L6.13)', async () => {
+    const backend = installApi();
+    renderWithApp(
+      <SettingsPage active={PROFILE} profiles={[PROFILE]} onProfilesChanged={async () => {}} />,
+    );
+    const root = document.documentElement;
+    const size = await screen.findByLabelText('Text size');
+    expect(size).toHaveValue('100');
+    await userEvent.selectOptions(size, '120');
+    expect(root.style.getPropertyValue('--text-scale')).toBe('1.2');
+    const density = screen.getByRole('radiogroup', { name: 'Density' });
+    await userEvent.click(within(density).getByRole('radio', { name: 'Compact' }));
+    expect(root.dataset['density']).toBe('compact');
+    await waitFor(() =>
+      expect(backend.callsTo('settings:update')).toEqual([
+        { textScale: 120 },
+        { density: 'compact' },
+      ]),
     );
   });
 

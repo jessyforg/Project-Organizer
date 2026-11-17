@@ -135,24 +135,40 @@ function useTheme(): ProfileSettings['theme'] {
   const theme = settings.data?.theme ?? 'system';
   const accent = settings.data?.accent ?? 'blue';
   const surface = settings.data?.surface ?? 'cool';
+  const textScale = settings.data?.textScale ?? 100;
+  const density = settings.data?.density ?? 'standard';
   useEffect(() => {
-    const apply = () => applyAppearance({ theme, accent, surface });
+    const apply = () => applyAppearance({ theme, accent, surface, textScale, density });
     apply();
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
     media?.addEventListener('change', apply);
     return () => media?.removeEventListener('change', apply);
-  }, [theme, accent, surface]);
+  }, [theme, accent, surface, textScale, density]);
   return theme;
 }
 
-/** The theme and colour palette together (ADR-0015). */
+/** The theme, colour palette (ADR-0015), text size, and density (L6.13) together. */
 export function applyAppearance({
   theme,
   accent,
   surface,
-}: Pick<ProfileSettings, 'theme' | 'accent' | 'surface'>): void {
+  textScale,
+  density,
+}: Pick<ProfileSettings, 'theme' | 'accent' | 'surface' | 'textScale' | 'density'>): void {
   applyTheme(theme);
   applyPalette(accent, surface, isDark(theme) ? 'dark' : 'light');
+  applyTextAndDensity(textScale, density);
+}
+
+export function applyTextAndDensity(
+  textScale: ProfileSettings['textScale'],
+  density: ProfileSettings['density'],
+): void {
+  const root = document.documentElement;
+  if (textScale === 100) root.style.removeProperty('--text-scale');
+  else root.style.setProperty('--text-scale', String(textScale / 100));
+  if (density === 'compact') root.dataset['density'] = 'compact';
+  else delete root.dataset['density'];
 }
 
 export function applyTheme(theme: 'system' | 'light' | 'dark'): void {

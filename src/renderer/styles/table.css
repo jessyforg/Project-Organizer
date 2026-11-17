@@ -46,7 +46,7 @@
 
 .task-table__row {
   display: grid;
-  height: 40px;
+  height: var(--table-row-height);
 }
 
 .task-table__body .task-table__row + .task-table__row {

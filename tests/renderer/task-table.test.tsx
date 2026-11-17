@@ -8,7 +8,15 @@ import {
   tableRows,
   type Lookups,
 } from '../../src/renderer/features/tasks/table-model';
-import { installApi, makeProject, makeTask, ok, renderWithApp, STATUSES } from './harness';
+import {
+  installApi,
+  makeProject,
+  makeTask,
+  ok,
+  renderWithApp,
+  SETTINGS_DEFAULTS,
+  STATUSES,
+} from './harness';
 
 const lookups: Lookups = {
   statuses: new Map(STATUSES.map((s) => [s.id, s])),
@@ -155,5 +163,29 @@ describe('the task table (ADR-0022)', () => {
     );
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Tags' }));
     await waitFor(() => expect(savedColumn('tags')?.hidden).toBe(true));
+  });
+});
+
+describe('table density (L6.13)', () => {
+  it('fits more rows in view when compact', async () => {
+    const tasks = Array.from({ length: 200 }, (_, i) => makeTask({ title: `Task ${i}` }));
+    const count = async (density: 'standard' | 'compact') => {
+      installApi({
+        'settings:get': () => ok({ ...SETTINGS_DEFAULTS, density }),
+        'statuses:listAll': () => ok(STATUSES),
+        'milestones:listAll': () => ok([]),
+        'projects:list': () => ok([makeProject()]),
+      });
+      const view = renderWithApp(<TaskTable view="project" tasks={tasks} label="Tasks" />);
+      await screen.findByRole('grid', { name: 'Tasks' });
+      await act(() => Promise.resolve());
+      const rows = document.querySelectorAll('.task-table__body .task-table__row').length;
+      view.unmount();
+      return rows;
+    };
+    const standard = await count('standard');
+    const compact = await count('compact');
+    // 600 px of rows: 15 at 40 px, 19 at 32 px, plus the same overscan.
+    expect(compact - standard).toBe(4);
   });
 });

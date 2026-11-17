@@ -9,7 +9,7 @@ import { NavigationProvider } from './navigation';
 import { PaletteRegistryProvider } from './palette-registry';
 import { QuickAddProvider } from './quick-add';
 import { resetPalette } from '../theme/palettes';
-import { applyTheme, Shell } from './Shell';
+import { applyTextAndDensity, applyTheme, Shell } from './Shell';
 import { ToastProvider } from './toasts';
 
 type State =
@@ -92,6 +92,7 @@ function ProfileGate(props: { profiles: ProfileSummary[]; onChanged: () => Promi
   useEffect(() => {
     applyTheme('system');
     resetPalette();
+    applyTextAndDensity(100, 'standard');
   }, []);
   return <ProfileSetup {...props} />;
 }

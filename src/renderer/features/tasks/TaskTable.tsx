@@ -12,6 +12,7 @@ import {
   PRIORITIES,
   type CustomField,
   type CustomValue,
+  type Density,
   type Priority,
   type Task,
   type TaskTableColumn,
@@ -47,7 +48,8 @@ import { useTaskActions } from './useTaskActions';
 export const TABLE_LIMIT = 5000;
 
 /** Rows are this tall, so only the ones in view need to be in the page (ADR-0022). */
-export const ROW_HEIGHT = 40;
+/** Row heights in px; they match `--table-row-height` in tokens.css (L6.13). */
+export const ROW_HEIGHTS: Record<Density, number> = { standard: 40, compact: 32 };
 const OVERSCAN = 10;
 const RESIZE_STEP = 16;
 
@@ -131,6 +133,7 @@ export function TaskTable({
     (columnId.startsWith('field:') && !isOn('customFields'));
   const fieldsOn = isOn('customFields');
 
+  const ROW_HEIGHT = ROW_HEIGHTS[settings.data?.density ?? 'standard'];
   const [sort, setSort] = useState<{ column: ColumnId; direction: SortDirection } | null>(null);
   const [groupBy, setGroupBy] = useState<GroupBy>('none');
   /** The field filter (ADR-0023): a field and the value wanted. */

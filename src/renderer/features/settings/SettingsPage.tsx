@@ -2,13 +2,16 @@ import { useState } from 'react';
 import {
   ACCENTS,
   ACTIVITY_RETENTION_DAYS,
+  DENSITIES,
   normaliseSections,
+  TEXT_SCALES,
   SURFACES,
   THEMES,
   type Accent,
   type ActivityRetention,
   type ProfileSettings as Appearance,
   type Surface,
+  type TextScale,
   type Theme,
 } from '@shared/domain';
 import type { ProfileSummary } from '@shared/types';
@@ -109,8 +112,8 @@ export function SettingsPage({
         <div className="settings-card__intro">
           <h2 id="appearance-heading">Appearance</h2>
           <p>
-            Choose light or dark, or follow Windows, and the colours of this profile. Every
-            combination keeps text easy to read.
+            Choose light or dark, or follow Windows, the colours, text size, and spacing of this
+            profile. Every combination keeps text easy to read.
           </p>
         </div>
         <fieldset className="settings-choice">
@@ -165,6 +168,38 @@ export function SettingsPage({
                   onChange={() => void choose({ surface })}
                 />
                 {SURFACE_LABEL[surface]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="field">
+          <label htmlFor="text-size">Text size</label>
+          <select
+            id="text-size"
+            className="select"
+            value={current.textScale}
+            onChange={(e) => void choose({ textScale: Number(e.target.value) as TextScale })}
+          >
+            {TEXT_SCALES.map((scale) => (
+              <option key={scale} value={scale}>
+                {scale}%{scale === 100 ? ' (default)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+        <fieldset className="settings-choice">
+          <legend>Density</legend>
+          <div className="segmented" role="radiogroup" aria-label="Density">
+            {DENSITIES.map((density) => (
+              <label key={density}>
+                <input
+                  type="radio"
+                  name="density"
+                  value={density}
+                  checked={current.density === density}
+                  onChange={() => void choose({ density })}
+                />
+                {density === 'standard' ? 'Standard' : 'Compact'}
               </label>
             ))}
           </div>
