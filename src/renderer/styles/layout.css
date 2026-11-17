@@ -361,16 +361,17 @@
 }
 
 /* Dashboard columns */
-.columns {
+/* Today's sections (L1.4): in the chosen order, row by row, two to a row when there is room. */
+.dash-grid {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5);
   align-items: start;
 }
 
 /* Respond to the main area's width, which shrinks when the details panel is open. */
 @container main (max-width: 860px) {
-  .columns {
+  .dash-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

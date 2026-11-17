@@ -20,6 +20,7 @@ import { ProjectsPage } from '../../src/renderer/features/projects/ProjectsPage'
 import { DashboardPage } from '../../src/renderer/features/dashboard/DashboardPage';
 import { CalendarPage } from '../../src/renderer/features/calendar/CalendarPage';
 import { localToday } from '../../src/renderer/lib/format';
+import { TodayPanel } from '../../src/renderer/features/settings/TodayPanel';
 import {
   AppProviders,
   installApi,
@@ -506,5 +507,92 @@ describe('switched-off features on Today and the calendar', () => {
     todayApi({});
     renderWithApp(<CalendarPage />);
     expect(await screen.findByText(/Launch day/)).toBeInTheDocument();
+  });
+});
+
+describe("Today's sections (L1.4)", () => {
+  const headings = () =>
+    screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '');
+
+  it('renders Today sections in the saved order and skips hidden ones', async () => {
+    const today = localToday();
+    installApi({
+      'settings:get': () =>
+        ok<ProfileSettings>({
+          ...SETTINGS_DEFAULTS,
+          dashboardSections: [
+            { id: 'projects', hidden: false },
+            { id: 'schedule', hidden: true },
+            { id: 'activity', hidden: false },
+            { id: 'milestones', hidden: false },
+            { id: 'completed', hidden: false },
+          ],
+        }),
+      'dashboard:get': () =>
+        ok({
+          today,
+          overdue: [],
+          dueToday: [makeTask({ title: 'Ship it', dueDate: today })],
+          upcoming: [],
+          recentlyCompleted: [makeTask({ title: 'Done one' })],
+          activeProjects: [],
+          milestones: [{ ...ENTRY, targetDate: today }],
+          openTaskCount: 1,
+          completedThisWeek: 1,
+        }),
+      'activity:recent': () => ok([]),
+    });
+    renderWithApp(<DashboardPage />);
+    await screen.findByText('Done one');
+    await waitFor(() =>
+      expect(headings()).toEqual([
+        'Active projects',
+        'Recent activity',
+        'Milestones',
+        'Recently completed',
+      ]),
+    );
+    expect(screen.queryByText('Ship it')).toBeNull();
+  });
+
+  it('moves, hides, and resets sections from Settings', async () => {
+    const backend = installApi({ 'settings:get': switchable({ milestones: false }).handler });
+    renderWithApp(<TodayPanel />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Move Active projects up' }));
+    expect(backend.callsTo('settings:update').at(-1)).toEqual({
+      dashboardSections: [
+        { id: 'schedule', hidden: false },
+        { id: 'activity', hidden: false },
+        { id: 'projects', hidden: false },
+        { id: 'milestones', hidden: false },
+        { id: 'completed', hidden: false },
+      ],
+    });
+    expect(screen.getByRole('button', { name: 'Move Schedule up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Recently completed down' })).toBeDisabled();
+
+    const milestones = screen.getByRole('checkbox', { name: 'Show Milestones' });
+    expect(milestones).toBeDisabled();
+    expect(screen.getByText('Hidden while Milestones is off')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Show Recent activity' }));
+    expect(
+      (
+        backend.callsTo('settings:update').at(-1) as {
+          dashboardSections: { id: string; hidden: boolean }[];
+        }
+      ).dashboardSections.find((x) => x.id === 'activity')?.hidden,
+    ).toBe(true);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Today' }));
+    expect(backend.callsTo('settings:update').at(-1)).toEqual({
+      dashboardSections: [
+        { id: 'schedule', hidden: false },
+        { id: 'activity', hidden: false },
+        { id: 'milestones', hidden: false },
+        { id: 'projects', hidden: false },
+        { id: 'completed', hidden: false },
+      ],
+    });
   });
 });

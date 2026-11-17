@@ -340,7 +340,13 @@ export interface ProfileSettings {
   shortcuts: ShortcutOverrides;
 }
 
-export const DASHBOARD_SECTIONS = ['schedule', 'activity', 'milestones', 'projects'] as const;
+export const DASHBOARD_SECTIONS = [
+  'schedule',
+  'activity',
+  'milestones',
+  'projects',
+  'completed',
+] as const;
 export type DashboardSectionId = (typeof DASHBOARD_SECTIONS)[number];
 export interface DashboardSection {
   id: DashboardSectionId;

@@ -32,6 +32,7 @@ export const SETTINGS_DEFAULTS: ProfileSettings = {
     { id: 'activity', hidden: false },
     { id: 'milestones', hidden: false },
     { id: 'projects', hidden: false },
+    { id: 'completed', hidden: false },
   ],
   textScale: 100,
   density: 'standard',

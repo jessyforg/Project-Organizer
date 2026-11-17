@@ -7,6 +7,7 @@ const ALL_SECTIONS = [
   { id: 'activity', hidden: false },
   { id: 'milestones', hidden: false },
   { id: 'projects', hidden: false },
+  { id: 'completed', hidden: false },
 ];
 
 function store(p: Awaited<ReturnType<typeof setupProfile>>, key: string, json: string) {
@@ -49,6 +50,7 @@ describe('Preferences', () => {
       { id: 'schedule', hidden: false },
       { id: 'activity', hidden: false },
       { id: 'milestones', hidden: false },
+      { id: 'completed', hidden: false },
     ]);
   });
 
