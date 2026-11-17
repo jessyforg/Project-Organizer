@@ -18,6 +18,7 @@ import { applyAppearance } from '../../app/Shell';
 import { SHORTCUTS } from '../../app/shortcuts';
 import { useToast } from '../../app/toasts';
 import { BackupPanel } from '../backup/BackupPanel';
+import { FeaturesPanel } from './FeaturesPanel';
 import { ProfileSettings } from '../profiles/ProfileSettings';
 import { ACCENT_PALETTES } from '@shared/palettes';
 import { AboutPanel } from './AboutPanel';
@@ -101,6 +102,7 @@ export function SettingsPage({
         title="Settings"
         description="Preferences for this profile, your profiles, and backups."
       />
+      <FeaturesPanel />
       <section className="panel settings-card" aria-labelledby="appearance-heading">
         <div className="settings-card__intro">
           <h2 id="appearance-heading">Appearance</h2>

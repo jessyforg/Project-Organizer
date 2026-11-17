@@ -30,6 +30,7 @@ import type {
   TrashEntry,
   WorkflowStatus,
 } from './domain';
+import type { FeatureUsage } from './features';
 import type { IpcChannel } from './ipc-channels';
 import type { TemplateDetails, TemplateSummary } from './templates';
 import * as s from './schemas';
@@ -102,6 +103,7 @@ export const ipcContract = {
   }),
   'export:json': s.emptySchema,
   'settings:get': s.emptySchema,
+  'features:usage': s.emptySchema,
   'settings:update': s.updateSettingsSchema,
   'dashboard:get': s.emptySchema,
   'folders:list': s.emptySchema,
@@ -239,6 +241,7 @@ export interface IpcResponses {
   'backup:replaceActive': ProfileSummary;
   'export:json': SaveResult;
   'settings:get': ProfileSettings;
+  'features:usage': FeatureUsage;
   'settings:update': ProfileSettings;
   'dashboard:get': Dashboard;
   'folders:list': Folder[];

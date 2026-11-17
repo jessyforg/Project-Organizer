@@ -15,6 +15,7 @@ import { NoteFolderService } from './note-folders';
 import { NoteService } from './notes';
 import { ensureInbox, ProjectService } from './projects';
 import { SearchService } from './search';
+import { FeatureUsageService } from './features';
 import { SettingsService } from './settings';
 import { StatusService } from './statuses';
 import { SwitcherService } from './switcher';
@@ -46,6 +47,7 @@ export interface ProfileServices {
   search: SearchService;
   switcher: SwitcherService;
   settings: SettingsService;
+  features: FeatureUsageService;
   dashboard: DashboardService;
 }
 
@@ -71,6 +73,7 @@ export function createProfileServices(ctx: ServiceContext): ProfileServices {
     search: new SearchService(ctx),
     switcher: new SwitcherService(ctx),
     settings: new SettingsService(ctx),
+    features: new FeatureUsageService(ctx),
     dashboard: new DashboardService(ctx),
   };
 }

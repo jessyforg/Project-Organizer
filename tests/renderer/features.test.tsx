@@ -1,4 +1,5 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { FeatureSwitches } from '../../src/shared/features';
@@ -6,6 +7,7 @@ import type { ProfileSettings } from '../../src/shared/domain';
 import { useInvalidate } from '../../src/renderer/app/data';
 import { useFeature, useLeaveSwitchedOffScreens } from '../../src/renderer/app/features';
 import { useNavigation, type Route } from '../../src/renderer/app/navigation';
+import { FeaturesPanel } from '../../src/renderer/features/settings/FeaturesPanel';
 import { installApi, ok, renderWithApp, SETTINGS_DEFAULTS } from './harness';
 
 /** Settings whose feature switches the test can change, then reload. */
@@ -69,4 +71,35 @@ describe('feature switches', () => {
   });
 
   it.todo('hides the Notes link from the sidebar when Notes is off');
+});
+
+describe('FeaturesPanel', () => {
+  it('names each switch by its feature and saves a change at once', async () => {
+    const backend = installApi();
+    renderWithApp(<FeaturesPanel />);
+    const milestones = await screen.findByRole('switch', { name: 'Milestones' });
+    expect(milestones).toBeChecked();
+    for (const label of ['Notes', 'Board view', 'Calendar', 'Activity', 'Custom fields']) {
+      expect(screen.getByRole('switch', { name: label })).toBeInTheDocument();
+    }
+    await userEvent.click(milestones);
+    expect(backend.callsTo('settings:update')).toEqual([{ features: { milestones: false } }]);
+  });
+
+  it('says how many items a switched-off feature keeps', async () => {
+    installApi({
+      'settings:get': switchable({ milestones: false }).handler,
+      'features:usage': () => ok({ milestones: 3, notes: 1 }),
+    });
+    renderWithApp(<FeaturesPanel />);
+    expect(await screen.findByText('3 milestones kept while off')).toBeInTheDocument();
+    expect(screen.queryByText(/1 note kept/)).not.toBeInTheDocument();
+  });
+
+  it('groups the switches', async () => {
+    installApi();
+    renderWithApp(<FeaturesPanel />);
+    const planning = await screen.findByRole('group', { name: 'Planning' });
+    expect(within(planning).getByRole('switch', { name: 'Calendar' })).toBeInTheDocument();
+  });
 });

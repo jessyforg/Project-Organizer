@@ -107,6 +107,14 @@ describe('the command palette (ADR-0018)', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 
+  it('opens the Features card from "Choose features…"', async () => {
+    const { type, key, probe } = setup('actions');
+    type('>choose feat');
+    expect(optionNames()[0]).toBe('Choose features…');
+    key('Enter');
+    await waitFor(() => expect(probe().route.name).toBe('settings'));
+  });
+
   it('moves with the arrow keys, wrapping at the ends', () => {
     const { input, type, key } = setup('actions');
     type('>go to');

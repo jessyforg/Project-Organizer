@@ -24,6 +24,7 @@ export const IPC_CHANNELS = [
   'export:json',
   'settings:get',
   'settings:update',
+  'features:usage',
   'dashboard:get',
   'folders:list',
   'folders:create',

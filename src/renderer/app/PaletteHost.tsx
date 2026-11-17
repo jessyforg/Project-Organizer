@@ -12,6 +12,7 @@ import {
   Settings,
   SquarePen,
   Sun,
+  ToggleRight,
   Trash2,
 } from 'lucide-react';
 import type { ProfileSettings, SwitcherItem } from '@shared/domain';
@@ -120,6 +121,10 @@ export function PaletteHost({
         ? action('General', 'Switch to light theme', Sun, () => void setTheme('light'))
         : action('General', 'Switch to dark theme', Moon, () => void setTheme('dark')),
       action('General', 'Show keyboard shortcuts', Keyboard, showShortcuts, 'Ctrl+/'),
+      action('General', 'Choose features…', ToggleRight, () => {
+        navigate({ name: 'settings' });
+        focusWhenShown('features-heading');
+      }),
     ];
   };
 
@@ -148,6 +153,11 @@ export function PaletteHost({
       <NewFromTemplateDialog open={fromTemplate} onClose={() => setFromTemplate(false)} />
     </>
   );
+}
+
+/** Focuses an element once the next screen has rendered and taken the page focus. */
+function focusWhenShown(id: string): void {
+  requestAnimationFrame(() => setTimeout(() => document.getElementById(id)?.focus(), 0));
 }
 
 /** The theme in use, following Windows when it is "system". */

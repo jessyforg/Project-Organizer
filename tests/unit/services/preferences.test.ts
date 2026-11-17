@@ -66,3 +66,26 @@ describe('Preferences', () => {
     expect(p.settings.get().shortcuts).toEqual({ palette: 'Ctrl+P' });
   });
 });
+
+describe('Feature usage', () => {
+  it('counts the live items each feature keeps', async () => {
+    const p = await setupProfile();
+    const project = p.projects.create({ name: 'Site' });
+    const kept = p.notes.create({ title: 'Kept' });
+    const gone = p.notes.create({ title: 'Gone' });
+    p.trash.trashNote(gone.id);
+    p.milestones.create({ projectId: project.id, name: 'Launch' });
+    p.favourites.set({ kind: 'note', id: kept.id, starred: true });
+    const usage = p.features.usage();
+    expect(usage).toMatchObject({
+      notes: 1,
+      milestones: 1,
+      looks: 1,
+      customFields: 0,
+      templates: 0,
+    });
+    expect(usage.activity).toBeGreaterThan(0);
+    expect(usage).not.toHaveProperty('board');
+    expect(usage).not.toHaveProperty('calendar');
+  });
+});

@@ -135,6 +135,7 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
     },
 
     'settings:get': () => s().settings.get(),
+    'features:usage': () => s().features.usage(),
     'settings:update': (patch) => s().settings.update(patch),
     'dashboard:get': () => s().dashboard.get(),
 
