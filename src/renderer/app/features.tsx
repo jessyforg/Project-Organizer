@@ -1,10 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { isFeatureOn, type FeatureId, type FeatureSwitches } from '@shared/features';
+import { resolveShortcuts, type ShortcutBindings, type ShortcutOverrides } from '@shared/shortcuts';
 import { useQuery } from './data';
 import { useNavigation, type Route } from './navigation';
 
 /** The open profile's switches; undefined while settings load. */
 const FeaturesContext = createContext<FeatureSwitches | undefined>(undefined);
+/** The open profile's shortcut bindings (L6.8); the defaults while settings load. */
+const ShortcutsContext = createContext<ShortcutBindings>(resolveShortcuts({}));
 
 /**
  * Loads the feature switches once for the whole app (ADR-0027), so a screen that opens later
@@ -12,9 +15,17 @@ const FeaturesContext = createContext<FeatureSwitches | undefined>(undefined);
  */
 export function FeaturesProvider({ children }: { children: ReactNode }) {
   const settings = useQuery('settings', () => window.api.settings.get());
+  const overrides: ShortcutOverrides | undefined = settings.data?.shortcuts;
+  const bindings = useMemo(() => resolveShortcuts(overrides ?? {}), [overrides]);
   return (
-    <FeaturesContext.Provider value={settings.data?.features}>{children}</FeaturesContext.Provider>
+    <FeaturesContext.Provider value={settings.data?.features}>
+      <ShortcutsContext.Provider value={bindings}>{children}</ShortcutsContext.Provider>
+    </FeaturesContext.Provider>
   );
+}
+
+export function useShortcutBindings(): ShortcutBindings {
+  return useContext(ShortcutsContext);
 }
 
 /**

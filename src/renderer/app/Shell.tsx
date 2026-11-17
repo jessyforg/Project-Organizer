@@ -15,7 +15,7 @@ import { TrashPage } from '../features/trash/TrashPage';
 import { applyPalette } from '../theme/palettes';
 import type { PaletteMode } from './CommandPalette';
 import { useQuery } from './data';
-import { useLeaveSwitchedOffScreens } from './features';
+import { useFeatures, useLeaveSwitchedOffScreens, useShortcutBindings } from './features';
 import { useFocusMode } from './focus';
 import { useNavigation, type Route } from './navigation';
 import { isDark, PaletteHost } from './PaletteHost';
@@ -64,14 +64,17 @@ export function Shell({
       newTask,
       palette: () => setPalette('actions'),
       switcher: () => setPalette('items'),
-      goTo: (index: 1 | 2 | 3 | 4) => navigate(GO_TO[index]),
+      goToday: () => navigate(GO_TO[1]),
+      goTasks: () => navigate(GO_TO[2]),
+      goProjects: () => navigate(GO_TO[3]),
+      goTrash: () => navigate(GO_TO[4]),
       settings: () => navigate({ name: 'settings' }),
       help: () => setHelpOpen(true),
       closeDetails: () => openTask(null),
     }),
     [newTask, navigate, openTask],
   );
-  useShortcuts(handlers);
+  useShortcuts(handlers, useShortcutBindings(), useFeatures());
   useLeaveSwitchedOffScreens();
 
   // Move focus to the page when the route changes, for keyboard and screen-reader users.

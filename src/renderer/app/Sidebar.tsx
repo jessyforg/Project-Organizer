@@ -19,7 +19,7 @@ import { Swatch } from '../components/ui';
 import { ItemIcon } from '../features/looks/ItemIcon';
 import { useProjectMenu } from '../features/projects/useProjectMenu';
 import { useLookups } from '../features/tasks/useLookups';
-import { useFeatures } from './features';
+import { useFeatures, useShortcutBindings } from './features';
 import { useNavigation, type Route } from './navigation';
 import { useQuickAdd } from './quick-add';
 import { SidebarFavourites } from './SidebarFavourites';
@@ -59,6 +59,7 @@ export const Sidebar = forwardRef<HTMLInputElement, { profile: ProfileSummary }>
 ) {
   const { route, navigate } = useNavigation();
   const isOn = useFeatures();
+  const keys = useShortcutBindings();
   const quickAdd = useQuickAdd();
   const { projectList } = useLookups();
   const projectMenu = useProjectMenu();
@@ -105,7 +106,7 @@ export const Sidebar = forwardRef<HTMLInputElement, { profile: ProfileSummary }>
       <button
         type="button"
         className="btn btn--primary sidebar__new"
-        title="New task (Ctrl+N)"
+        title={`New task (${keys.newTask})`}
         onClick={() => quickAdd()}
       >
         <Plus aria-hidden /> New task

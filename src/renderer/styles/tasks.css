@@ -749,3 +749,29 @@
 .shortcut-table kbd + kbd {
   margin-left: 3px;
 }
+
+/* Settings → Keyboard shortcuts (L6.8): description, keys, then the row's buttons. */
+.shortcut-table--editable td:first-child {
+  width: auto;
+  white-space: normal;
+}
+
+.shortcut-table--editable td:nth-child(2) {
+  width: 40%;
+}
+
+.shortcut-table__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.shortcut-table__recording {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.shortcut-table .field__error {
+  display: block;
+  margin-top: 2px;
+}

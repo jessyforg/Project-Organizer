@@ -22,7 +22,7 @@ import { NewFromTemplateDialog } from '../features/templates/TemplateDialogs';
 import { CommandPalette, type PaletteMode, type PaletteOption } from './CommandPalette';
 import { useInvalidate } from './data';
 import { useFocusMode } from './focus';
-import { useFeatures } from './features';
+import { useFeatures, useShortcutBindings } from './features';
 import { useNavigation, type Route } from './navigation';
 import { usePaletteSources } from './palette-registry';
 import { useToast } from './toasts';
@@ -46,6 +46,7 @@ export function PaletteHost({
 }) {
   const { route, navigate, openTask } = useNavigation();
   const isOn = useFeatures();
+  const keys = useShortcutBindings();
   const { setFocused } = useFocusMode();
   const [creatingProject, setCreatingProject] = useState(false);
   const [fromTemplate, setFromTemplate] = useState(false);
@@ -108,7 +109,7 @@ export function PaletteHost({
       action('Go to', `Go to ${label}`, icon, () => navigate(target), shortcut);
     return [
       ...fromScreen,
-      action('Create', 'New task', Plus, newTask, 'Ctrl+N'),
+      action('Create', 'New task', Plus, newTask, keys.newTask),
       ...(isOn('notes') ? [action('Create', 'New note', SquarePen, () => void createNote())] : []),
       action('Create', 'New project', FolderPlus, () => setCreatingProject(true)),
       ...(isOn('templates')
@@ -118,17 +119,17 @@ export function PaletteHost({
             ),
           ]
         : []),
-      go('Today', Sun, { name: 'dashboard' }, 'Ctrl+1'),
-      go('My tasks', ListChecks, { name: 'tasks' }, 'Ctrl+2'),
+      go('Today', Sun, { name: 'dashboard' }, keys.goToday),
+      go('My tasks', ListChecks, { name: 'tasks' }, keys.goTasks),
       ...(isOn('calendar') ? [go('Calendar', CalendarDays, { name: 'calendar' })] : []),
-      go('Projects', FolderKanban, { name: 'projects' }, 'Ctrl+3'),
+      go('Projects', FolderKanban, { name: 'projects' }, keys.goProjects),
       ...(isOn('notes') ? [go('Notes', NotebookPen, { name: 'notes', noteId: null })] : []),
-      go('Trash', Trash2, { name: 'trash' }, 'Ctrl+4'),
-      go('Settings', Settings, { name: 'settings' }, 'Ctrl+,'),
+      go('Trash', Trash2, { name: 'trash' }, keys.goTrash),
+      go('Settings', Settings, { name: 'settings' }, keys.settings),
       isDark(theme)
         ? action('General', 'Switch to light theme', Sun, () => void setTheme('light'))
         : action('General', 'Switch to dark theme', Moon, () => void setTheme('dark')),
-      action('General', 'Show keyboard shortcuts', Keyboard, showShortcuts, 'Ctrl+/'),
+      action('General', 'Show keyboard shortcuts', Keyboard, showShortcuts, keys.help),
       action('General', 'Choose features…', ToggleRight, () => {
         navigate({ name: 'settings' });
         focusWhenShown('features-heading');

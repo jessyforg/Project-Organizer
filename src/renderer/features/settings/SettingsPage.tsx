@@ -18,7 +18,10 @@ import type { ProfileSummary } from '@shared/types';
 import { useInvalidate, useQuery } from '../../app/data';
 import { PageHeader } from '../../components/ui';
 import { applyAppearance } from '../../app/Shell';
-import { SHORTCUTS } from '../../app/shortcuts';
+import { useShortcutBindings } from '../../app/features';
+import { FIXED_SHORTCUTS } from '../../app/shortcuts';
+import { SHORTCUT_ACTIONS } from '@shared/shortcuts';
+import { Keys, ShortcutsPanel } from './ShortcutsPanel';
 import { useToast } from '../../app/toasts';
 import { BackupPanel } from '../backup/BackupPanel';
 import { FeaturesPanel } from './FeaturesPanel';
@@ -234,31 +237,30 @@ export function SettingsPage({
       </section>
       <ProfileSettings active={active} profiles={profiles} onChanged={onProfilesChanged} />
       <BackupPanel onProfilesChanged={onProfilesChanged} />
-      <section className="panel settings-card" aria-labelledby="shortcuts-heading">
-        <div className="settings-card__intro">
-          <h2 id="shortcuts-heading">Keyboard shortcuts</h2>
-          <p>Press Ctrl+/ anywhere to see this list.</p>
-        </div>
-        <ShortcutTable />
-      </section>
+      <ShortcutsPanel />
       <AboutPanel />
     </div>
   );
 }
 
+/** Every shortcut with its current keys, for the help dialog (Ctrl+/). */
 export function ShortcutTable() {
+  const bindings = useShortcutBindings();
   return (
     <table className="shortcut-table">
       <tbody>
-        {SHORTCUTS.map((s) => (
+        {SHORTCUT_ACTIONS.map((a) => (
+          <tr key={a.id}>
+            <td>
+              <Keys keys={bindings[a.id]} />
+            </td>
+            <td>{a.description}</td>
+          </tr>
+        ))}
+        {FIXED_SHORTCUTS.map((s) => (
           <tr key={s.keys}>
             <td>
-              {s.keys.split('+').map((k, i) => (
-                <span key={k}>
-                  {i > 0 && <span className="visually-hidden">+</span>}
-                  <kbd>{k}</kbd>
-                </span>
-              ))}
+              <Keys keys={s.keys} />
             </td>
             <td>{s.description}</td>
           </tr>

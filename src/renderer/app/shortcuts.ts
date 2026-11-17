@@ -1,57 +1,62 @@
 import { useEffect } from 'react';
+import {
+  normaliseCombo,
+  SHORTCUT_ACTIONS,
+  type ShortcutAction,
+  type ShortcutBindings,
+} from '@shared/shortcuts';
+import type { FeatureId } from '@shared/features';
 
-/** Fixed shortcuts (R23). They use Ctrl combinations that Windows and screen readers leave free. */
-export const SHORTCUTS = [
-  { keys: 'Ctrl+N', description: 'New task' },
-  { keys: 'Ctrl+K', description: 'Command palette: run an action' },
-  { keys: 'Ctrl+O', description: 'Go to a project, note, or task' },
-  { keys: 'Ctrl+1', description: 'Go to Today' },
-  { keys: 'Ctrl+2', description: 'Go to My tasks' },
-  { keys: 'Ctrl+3', description: 'Go to Projects' },
-  { keys: 'Ctrl+4', description: 'Go to Trash' },
-  { keys: 'Ctrl+,', description: 'Open settings' },
-  { keys: 'Ctrl+/', description: 'Show keyboard shortcuts' },
+/** Shortcuts that cannot be changed: they belong to the note editor and to menus (R23). */
+export const FIXED_SHORTCUTS = [
   { keys: 'Ctrl+S', description: 'Save the open note now (notes also save automatically)' },
   { keys: 'Ctrl+Shift+F', description: 'Focus mode for the open note (Esc leaves it)' },
-  { keys: 'Shift+F10', description: 'Open the menu for the selected note or folder' },
+  { keys: 'Shift+F10', description: 'Open the menu for the selected item' },
   { keys: 'Esc', description: 'Close task details' },
 ] as const;
 
-export interface ShortcutHandlers {
-  newTask: () => void;
-  palette: () => void;
-  switcher: () => void;
-  goTo: (index: 1 | 2 | 3 | 4) => void;
-  settings: () => void;
-  help: () => void;
-  closeDetails: () => void;
+export type ShortcutHandlers = Record<ShortcutAction, () => void> & { closeDetails: () => void };
+
+/** While a new shortcut is being recorded in Settings, the app's own shortcuts wait. */
+let recording = false;
+export function setRecordingShortcut(on: boolean): void {
+  recording = on;
 }
 
-export function useShortcuts(handlers: ShortcutHandlers): void {
+/**
+ * Runs the app's shortcuts with the profile's bindings (L6.8). Actions of switched-off
+ * features are inactive.
+ */
+export function useShortcuts(
+  handlers: ShortcutHandlers,
+  bindings: ShortcutBindings,
+  isOn: (id: FeatureId) => boolean = () => true,
+): void {
   useEffect(() => {
+    const byKeys = new Map<string, ShortcutAction>();
+    for (const action of SHORTCUT_ACTIONS as readonly {
+      id: ShortcutAction;
+      feature?: FeatureId;
+    }[]) {
+      if (action.feature && !isOn(action.feature)) continue;
+      byKeys.set(bindings[action.id], action.id);
+    }
     const onKeyDown = (event: KeyboardEvent) => {
+      if (recording) return;
       // Let open dialogs handle their own keys (Escape closes them natively).
       if (document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape' && !event.ctrlKey && !event.altKey) {
         handlers.closeDetails();
         return;
       }
-      if (!event.ctrlKey || event.altKey || event.metaKey) return;
-      const key = event.key.toLowerCase();
-      const run = (action: () => void) => {
-        event.preventDefault();
-        action();
-      };
-      if (key === 'n') run(handlers.newTask);
-      else if (key === 'k') run(handlers.palette);
-      else if (key === 'o') run(handlers.switcher);
-      else if (key === ',') run(handlers.settings);
-      else if (key === '/') run(handlers.help);
-      else if (key === '1' || key === '2' || key === '3' || key === '4') {
-        run(() => handlers.goTo(Number(key) as 1 | 2 | 3 | 4));
-      }
+      if (!event.ctrlKey || event.metaKey) return;
+      const combo = normaliseCombo(event);
+      const action = combo ? byKeys.get(combo) : undefined;
+      if (!action) return;
+      event.preventDefault();
+      handlers[action]();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlers]);
+  }, [handlers, bindings, isOn]);
 }

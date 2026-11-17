@@ -1,6 +1,6 @@
 import { useDeferredValue } from 'react';
 import { useQuery } from '../../app/data';
-import { useFeature } from '../../app/features';
+import { useFeature, useShortcutBindings } from '../../app/features';
 import { useNavigation } from '../../app/navigation';
 import { Search } from 'lucide-react';
 import { EmptyState, ErrorNotice, PageHeader, Swatch } from '../../components/ui';
@@ -15,6 +15,7 @@ export function SearchPage({ text }: { text: string }) {
   const { navigate } = useNavigation();
   const lookups = useLookups();
   const notesOn = useFeature('notes');
+  const keys = useShortcutBindings();
   const results = useQuery(`search:${deferred}`, () => window.api.search.query({ text: deferred }));
 
   if (!deferred.trim()) {
@@ -24,7 +25,7 @@ export function SearchPage({ text }: { text: string }) {
         <div className="panel">
           <EmptyState icon={Search} title="Search everything">
             Type in the search box to find projects, tasks, and notes. To jump straight to one,
-            press Ctrl+O.
+            press {keys.switcher}.
           </EmptyState>
         </div>
       </div>
