@@ -7,6 +7,7 @@ import {
   occurrencesBetween,
   recurrenceRuleSchema,
   type RecurrenceRule,
+  type ProjectedOccurrence,
   type SeriesInfo,
 } from '@shared/recurrence';
 import { addDays } from '../domain/dates';
@@ -27,6 +28,9 @@ interface SeriesRow {
   milestone_id: string | null;
   stopped_at: string | null;
 }
+
+/** The most upcoming dates the calendar asks for at once. */
+const MAX_PROJECTED = 200;
 
 const LIVE_SERIES = `
   SELECT s.* FROM task_series s JOIN projects p ON p.id = s.project_id
@@ -364,6 +368,51 @@ export class RecurrenceService {
       db.prepare("DELETE FROM settings WHERE key = 'recurrenceOffSince'").run();
     })();
     this.generate(day);
+  }
+
+  /**
+   * Schedule dates in a range that have no occurrence yet, for the calendar (L3.4): only dates
+   * after the series' last handled date, so nothing already made or skipped appears twice.
+   */
+  projected(range: { from: string; to: string }): ProjectedOccurrence[] {
+    if (!featureOn(this.ctx)) return [];
+    const { db } = this.ctx;
+    const out: ProjectedOccurrence[] = [];
+    const rows = db
+      .prepare(
+        `SELECT s.*, p.name AS project_name, p.color AS project_color,
+           (SELECT max(date) FROM series_dates d WHERE d.series_id = s.id) AS last_date,
+           (SELECT t.id FROM tasks t WHERE t.series_id = s.id AND t.deleted_at IS NULL
+             ORDER BY t.occurrence_date DESC LIMIT 1) AS latest_task
+         FROM (${LIVE_SERIES}) s JOIN projects p ON p.id = s.project_id
+         ORDER BY s.created_at, s.id`,
+      )
+      .all() as (SeriesRow & {
+      project_name: string;
+      project_color: string | null;
+      last_date: string | null;
+      latest_task: string | null;
+    })[];
+    for (const row of rows) {
+      const rule = ruleOf(row);
+      if (rule.mode !== 'schedule') continue;
+      const from =
+        row.last_date && row.last_date >= range.from ? addDays(row.last_date, 1) : range.from;
+      if (from > range.to) continue;
+      for (const date of occurrencesBetween(rule, from, range.to, MAX_PROJECTED - out.length)) {
+        out.push({
+          seriesId: row.id,
+          title: row.title,
+          projectId: row.project_id,
+          projectName: row.project_name,
+          projectColor: row.project_color,
+          date,
+          taskId: row.latest_task,
+        });
+      }
+      if (out.length >= MAX_PROJECTED) break;
+    }
+    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   }
 
   /** The category of an occurrence's status, for callers that check closing. */

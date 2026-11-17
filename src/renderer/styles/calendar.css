@@ -200,3 +200,15 @@
 .cal-item--closed .cal-item__title {
   text-decoration: line-through;
 }
+
+/* Upcoming occurrences of repeating tasks (ADR-0028): not made yet, so drawn with a dashed edge. */
+.cal-item--repeat {
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.cal-item--repeat:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}

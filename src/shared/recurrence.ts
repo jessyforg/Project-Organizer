@@ -27,6 +27,18 @@ export const recurrenceRuleSchema = z
 
 export type RecurrenceRule = z.output<typeof recurrenceRuleSchema>;
 
+/** A schedule date of a repeating task that has no occurrence yet (L3.4, for the calendar). */
+export interface ProjectedOccurrence {
+  seriesId: string;
+  title: string;
+  projectId: string;
+  projectName: string;
+  projectColor: string | null;
+  date: string;
+  /** The series' latest occurrence, which opens when the entry is chosen. */
+  taskId: string | null;
+}
+
 /** One series, as the editor and the calendar need it. */
 export interface SeriesInfo {
   id: string;

@@ -29,6 +29,7 @@ export const IPC_CHANNELS = [
   'recurrence:skip',
   'recurrence:get',
   'recurrence:preview',
+  'recurrence:projected',
   'dashboard:get',
   'folders:list',
   'folders:create',

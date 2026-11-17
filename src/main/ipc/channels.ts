@@ -145,6 +145,7 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
     },
     'recurrence:skip': (input) => s().recurrence.skipOccurrence(input.taskId),
     'recurrence:get': (input) => s().recurrence.getSeries(input.seriesId),
+    'recurrence:projected': (input) => s().recurrence.projected(input),
     'recurrence:preview': (input) => occurrencesBetween(input.rule, input.from, input.to),
     'settings:update': (patch) => s().settings.update(patch),
     'dashboard:get': () => s().dashboard.get(),

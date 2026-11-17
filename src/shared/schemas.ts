@@ -395,6 +395,9 @@ export const setRepeatSchema = z.strictObject({
 });
 export const occurrenceSchema = z.strictObject({ taskId: id });
 export const seriesIdSchema = z.strictObject({ seriesId: id });
+export const projectedRangeSchema = z
+  .strictObject({ from: isoDateSchema, to: isoDateSchema })
+  .refine((r) => r.from <= r.to, 'The range must end on or after its start.');
 export const previewRepeatSchema = z
   .strictObject({ rule: recurrenceRuleSchema, from: isoDateSchema, to: isoDateSchema })
   .refine((r) => r.from <= r.to, 'The range must end on or after its start.');

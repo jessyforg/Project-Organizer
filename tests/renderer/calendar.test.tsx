@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CalendarPage } from '../../src/renderer/features/calendar/CalendarPage';
@@ -11,7 +11,7 @@ import {
   visibleDays,
 } from '../../src/renderer/lib/calendar';
 import { localToday } from '../../src/renderer/lib/format';
-import { installApi, makeTask, ok, renderWithApp } from './harness';
+import { installApi, makeTask, ok, renderWithApp, SETTINGS_DEFAULTS } from './harness';
 
 /** Node's environment; the renderer test config has no Node types. */
 const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } })
@@ -88,6 +88,33 @@ describe('CalendarPage (L3.4)', () => {
     const query = backend.callsTo('tasks:list').find((q) => q['dueFrom'])!;
     expect(query['statusCategories']).toEqual(['todo', 'in_progress']);
     expect(String(query['dueFrom']) <= today && String(query['dueTo']) >= today).toBe(true);
+  });
+
+  it('shows upcoming occurrences of repeating tasks, and not while the feature is off', async () => {
+    const entry = {
+      seriesId: 's1',
+      title: 'Water plants',
+      projectId: 'p1',
+      projectName: 'Home',
+      projectColor: 'green',
+      date: today,
+      taskId: 't1',
+    };
+    installApi({ 'tasks:list': () => ok([]), 'recurrence:projected': () => ok([entry]) });
+    const { unmount } = renderWithApp(<CalendarPage />);
+    expect(
+      await screen.findByRole('button', { name: /Water plants, repeats/ }),
+    ).toBeInTheDocument();
+    unmount();
+    installApi({
+      'tasks:list': () => ok([]),
+      'recurrence:projected': () => ok([entry]),
+      'settings:get': () => ok({ ...SETTINGS_DEFAULTS, features: { recurrence: false } }),
+    });
+    renderWithApp(<CalendarPage />);
+    await screen.findAllByRole('columnheader');
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole('button', { name: /Water plants, repeats/ })).toBeNull();
   });
 
   it('opens a day with its overdue tasks, and switches to the week view', async () => {

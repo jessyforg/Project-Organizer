@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, ChevronLeft, ChevronRight, Flag } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Flag, Repeat } from 'lucide-react';
 import type { MilestoneEntry, Task } from '@shared/domain';
+import type { ProjectedOccurrence } from '@shared/recurrence';
 import { LIMITS } from '@shared/schemas';
 import { useQuery } from '../../app/data';
 import { useFeature } from '../../app/features';
@@ -83,6 +84,20 @@ export function CalendarPage() {
     }
     return map;
   }, [milestones.data, milestonesOn, projectId, showClosed]);
+
+  // Upcoming occurrences of repeating tasks (L3.4, ADR-0028), with the same project filter.
+  const repeatsOn = useFeature('recurrence');
+  const projected = useQuery(`calendar-repeats:${JSON.stringify(range)}`, () =>
+    window.api.recurrence.projected(range),
+  );
+  const repeatsByDay = useMemo(() => {
+    const map = new Map<string, ProjectedOccurrence[]>();
+    for (const r of repeatsOn ? (projected.data ?? []) : []) {
+      if (projectId && r.projectId !== projectId) continue;
+      map.set(r.date, [...(map.get(r.date) ?? []), r]);
+    }
+    return map;
+  }, [projected.data, repeatsOn, projectId]);
 
   const openDay = (day: string) => {
     setAnchor(day);
@@ -181,6 +196,7 @@ export function CalendarPage() {
           today={today}
           byDay={byDay}
           milestonesByDay={milestonesByDay}
+          repeatsByDay={repeatsByDay}
           title={viewTitle(view, anchor, firstDay)}
           onOpenDay={openDay}
         />
@@ -212,6 +228,11 @@ export function CalendarPage() {
                 {(byDay.get(day) ?? []).map((task) => (
                   <li key={task.id}>
                     <CalendarItem task={task} today={today} />
+                  </li>
+                ))}
+                {(repeatsByDay.get(day) ?? []).map((r) => (
+                  <li key={`${r.seriesId}:${r.date}`}>
+                    <RepeatItem occurrence={r} />
                   </li>
                 ))}
               </ul>
@@ -273,6 +294,7 @@ function MonthGrid({
   today,
   byDay,
   milestonesByDay,
+  repeatsByDay,
   title,
   onOpenDay,
 }: {
@@ -281,6 +303,7 @@ function MonthGrid({
   today: string;
   byDay: Map<string, Task[]>;
   milestonesByDay: Map<string, MilestoneEntry[]>;
+  repeatsByDay: Map<string, ProjectedOccurrence[]>;
   title: string;
   onOpenDay: (day: string) => void;
 }) {
@@ -311,6 +334,10 @@ function MonthGrid({
                   node: <MilestoneItem milestone={m} today={today} />,
                 })),
                 ...tasks.map((t) => ({ key: t.id, node: <CalendarItem task={t} today={today} /> })),
+                ...(repeatsByDay.get(day) ?? []).map((r) => ({
+                  key: `${r.seriesId}:${r.date}`,
+                  node: <RepeatItem occurrence={r} />,
+                })),
               ];
               const hidden = items.length - CELL_LIMIT;
               const counts = [
@@ -354,6 +381,27 @@ function MonthGrid({
 }
 
 /** A milestone on its target date; opens its project, filtered to it (ADR-0020). */
+/** An upcoming occurrence of a repeating task; opens its latest occurrence (ADR-0028). */
+function RepeatItem({ occurrence }: { occurrence: ProjectedOccurrence }) {
+  const { openTask, navigate } = useNavigation();
+  return (
+    <button
+      type="button"
+      className="cal-item cal-item--repeat"
+      aria-label={`${occurrence.title}, repeats (${occurrence.projectName})`}
+      title={`${occurrence.title}, repeats (${occurrence.projectName})`}
+      onClick={() =>
+        occurrence.taskId
+          ? openTask(occurrence.taskId)
+          : navigate({ name: 'project', id: occurrence.projectId })
+      }
+    >
+      <Repeat className="cal-item__flag" aria-hidden />
+      <span className="cal-item__title">{occurrence.title}</span>
+    </button>
+  );
+}
+
 function MilestoneItem({ milestone, today }: { milestone: MilestoneEntry; today: string }) {
   const { navigate } = useNavigation();
   const done = milestone.completedAt !== null;

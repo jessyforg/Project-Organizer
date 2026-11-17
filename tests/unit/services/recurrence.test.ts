@@ -218,3 +218,24 @@ describe('progress rules per project (L6.11)', () => {
     expect(m.progress).toMatchObject({ done: 1, total: 2 });
   });
 });
+
+describe('upcoming occurrences for the calendar (L3.4)', () => {
+  it('lists the schedule dates not made yet, with the series and its project', async () => {
+    const { p, project, occurrences } = await repeating();
+    p.recurrence.generate();
+    const upcoming = p.recurrence.projected({ from: '2026-03-01', to: '2026-03-14' });
+    expect(upcoming.map((u) => u.date)).toEqual(['2026-03-12', '2026-03-13', '2026-03-14']);
+    expect(upcoming[0]).toMatchObject({
+      title: 'Check backups',
+      projectId: project.id,
+      projectName: 'Site',
+      taskId: occurrences().at(-1)!.id,
+    });
+  });
+
+  it('lists nothing while Recurring tasks is off', async () => {
+    const { p } = await repeating();
+    p.settings.update({ features: { recurrence: false } });
+    expect(p.recurrence.projected({ from: '2026-03-01', to: '2026-03-31' })).toEqual([]);
+  });
+});
