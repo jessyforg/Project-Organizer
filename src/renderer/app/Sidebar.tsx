@@ -12,28 +12,35 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react';
+import type { FeatureId } from '@shared/features';
 import type { ProfileSummary } from '@shared/types';
 import { BrandMark } from '../components/BrandMark';
 import { Swatch } from '../components/ui';
 import { ItemIcon } from '../features/looks/ItemIcon';
 import { useProjectMenu } from '../features/projects/useProjectMenu';
 import { useLookups } from '../features/tasks/useLookups';
+import { useFeatures } from './features';
 import { useNavigation, type Route } from './navigation';
 import { useQuickAdd } from './quick-add';
 import { SidebarFavourites } from './SidebarFavourites';
 
-type NavEntry = { route: Route; label: string; icon: typeof Sun };
+type NavEntry = { route: Route; label: string; icon: typeof Sun; feature?: FeatureId };
 
 /** Planning views first, then the places where work is organised (ADR-0011). */
 const PRIMARY: NavEntry[][] = [
   [
     { route: { name: 'dashboard' }, label: 'Today', icon: Sun },
     { route: { name: 'tasks' }, label: 'My tasks', icon: ListChecks },
-    { route: { name: 'calendar' }, label: 'Calendar', icon: CalendarDays },
+    { route: { name: 'calendar' }, label: 'Calendar', icon: CalendarDays, feature: 'calendar' },
   ],
   [
     { route: { name: 'projects' }, label: 'Projects', icon: FolderKanban },
-    { route: { name: 'notes', noteId: null }, label: 'Notes', icon: NotebookPen },
+    {
+      route: { name: 'notes', noteId: null },
+      label: 'Notes',
+      icon: NotebookPen,
+      feature: 'notes',
+    },
   ],
 ];
 
@@ -51,6 +58,7 @@ export const Sidebar = forwardRef<HTMLInputElement, { profile: ProfileSummary }>
   searchRef,
 ) {
   const { route, navigate } = useNavigation();
+  const isOn = useFeatures();
   const quickAdd = useQuickAdd();
   const { projectList } = useLookups();
   const projectMenu = useProjectMenu();
@@ -102,10 +110,10 @@ export const Sidebar = forwardRef<HTMLInputElement, { profile: ProfileSummary }>
       >
         <Plus aria-hidden /> New task
       </button>
-      <SidebarFavourites />
+      {isOn('looks') && <SidebarFavourites />}
       {PRIMARY.map((group, index) => (
         <div key={index} className="nav">
-          {group.map(item)}
+          {group.filter((entry) => !entry.feature || isOn(entry.feature)).map(item)}
         </div>
       ))}
       <div className="sidebar__projects" aria-label="Projects list">

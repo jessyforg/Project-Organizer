@@ -9,10 +9,22 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { TrashEntry } from '@shared/domain';
+import { featureLabel, type FeatureId } from '@shared/features';
 import { useInvalidate, useQuery } from '../../app/data';
+import { useFeatures } from '../../app/features';
 import { useToast } from '../../app/toasts';
 import { ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHeader } from '../../components/ui';
 import { formatTimestamp, plural } from '../../lib/format';
+
+/**
+ * The feature each kind belongs to. The trash lists items of switched-off features too, so
+ * "Empty trash" never deletes something the user cannot see (ADR-0027).
+ */
+const KIND_FEATURE: Partial<Record<TrashEntry['kind'], FeatureId>> = {
+  note: 'notes',
+  milestone: 'milestones',
+  custom_field: 'customFields',
+};
 
 const KIND_LABEL: Record<TrashEntry['kind'], string> = {
   project: 'Project',
@@ -33,6 +45,7 @@ const KIND_ICON = {
 /** Recoverable deletion (R14): restore, delete permanently, or empty the trash. */
 export function TrashPage() {
   const trash = useQuery('trash', () => window.api.trash.list());
+  const isOn = useFeatures();
   const invalidate = useInvalidate();
   const toast = useToast();
   const [confirm, setConfirm] = useState<{ entry: TrashEntry } | { all: true } | null>(null);
@@ -94,6 +107,7 @@ export function TrashPage() {
         <ul className="trash-list" aria-label="Items in trash">
           {entries.map((entry) => {
             const Icon = KIND_ICON[entry.kind];
+            const feature = KIND_FEATURE[entry.kind];
             return (
               <li key={entry.batchId} className="trash-row">
                 <span className="trash-row__icon" aria-hidden="true">
@@ -103,6 +117,9 @@ export function TrashPage() {
                   <div className="trash-row__title">
                     <strong title={entry.title}>{entry.title}</strong>
                     <span className="label">{KIND_LABEL[entry.kind]}</span>
+                    {feature && !isOn(feature) && (
+                      <span className="label">{featureLabel(feature)} is off</span>
+                    )}
                   </div>
                   <p className="muted small">
                     {entry.projectName ? `In ${entry.projectName}. ` : ''}

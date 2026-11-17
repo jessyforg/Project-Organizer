@@ -3,6 +3,7 @@ import type { ProfileSummary } from '@shared/types';
 import { ErrorNotice, Loading } from '../components/ui';
 import { ProfileSetup } from '../features/profiles/ProfileSetup';
 import { DataProvider } from './data';
+import { FeaturesProvider } from './features';
 import { FocusModeProvider } from './focus';
 import { NavigationProvider } from './navigation';
 import { PaletteRegistryProvider } from './palette-registry';
@@ -65,19 +66,21 @@ export function App() {
       ) : (
         // Remount everything when the profile changes so no data from another profile lingers.
         <DataProvider key={state.active.id}>
-          <NavigationProvider>
-            <FocusModeProvider>
-              <QuickAddProvider>
-                <PaletteRegistryProvider>
-                  <Shell
-                    active={state.active}
-                    profiles={state.profiles}
-                    onProfilesChanged={refresh}
-                  />
-                </PaletteRegistryProvider>
-              </QuickAddProvider>
-            </FocusModeProvider>
-          </NavigationProvider>
+          <FeaturesProvider>
+            <NavigationProvider>
+              <FocusModeProvider>
+                <QuickAddProvider>
+                  <PaletteRegistryProvider>
+                    <Shell
+                      active={state.active}
+                      profiles={state.profiles}
+                      onProfilesChanged={refresh}
+                    />
+                  </PaletteRegistryProvider>
+                </QuickAddProvider>
+              </FocusModeProvider>
+            </NavigationProvider>
+          </FeaturesProvider>
         </DataProvider>
       )}
     </ToastProvider>

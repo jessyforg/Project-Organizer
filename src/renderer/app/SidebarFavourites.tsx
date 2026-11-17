@@ -4,6 +4,7 @@ import type { FavouriteItem } from '@shared/domain';
 import { Swatch, useContextMenu, type MenuItem } from '../components/ui';
 import { ItemIcon } from '../features/looks/ItemIcon';
 import { useInvalidate, useQuery } from './data';
+import { useFeatures } from './features';
 import { useNavigation, type Route } from './navigation';
 import { useToast } from './toasts';
 
@@ -28,10 +29,19 @@ export function SidebarFavourites() {
   const context = useContextMenu();
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropBefore, setDropBefore] = useState<number | null>(null);
-  const list = favourites.data ?? [];
+  const isOn = useFeatures();
+  // Notes and milestones whose feature is off are left out (ADR-0027).
+  const list = (favourites.data ?? []).filter(
+    (f) => (f.kind !== 'note' || isOn('notes')) && (f.kind !== 'milestone' || isOn('milestones')),
+  );
   if (list.length === 0) return null;
 
-  const save = async (ids: string[]) => {
+  const save = async (visible: string[]) => {
+    // Favourites of switched-off features keep their places among the rest.
+    const all = (favourites.data ?? []).map((f) => f.id);
+    const shown = new Set(visible);
+    const next = [...visible];
+    const ids = all.map((id) => (shown.has(id) ? next.shift()! : id));
     const result = await window.api.favourites.reorder({ ids });
     invalidate();
     if (!result.ok) toast({ message: result.error.message, tone: 'error' });

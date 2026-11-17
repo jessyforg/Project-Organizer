@@ -22,6 +22,7 @@ import { NewFromTemplateDialog } from '../features/templates/TemplateDialogs';
 import { CommandPalette, type PaletteMode, type PaletteOption } from './CommandPalette';
 import { useInvalidate } from './data';
 import { useFocusMode } from './focus';
+import { useFeatures } from './features';
 import { useNavigation, type Route } from './navigation';
 import { usePaletteSources } from './palette-registry';
 import { useToast } from './toasts';
@@ -44,6 +45,7 @@ export function PaletteHost({
   theme: ProfileSettings['theme'];
 }) {
   const { route, navigate, openTask } = useNavigation();
+  const isOn = useFeatures();
   const { setFocused } = useFocusMode();
   const [creatingProject, setCreatingProject] = useState(false);
   const [fromTemplate, setFromTemplate] = useState(false);
@@ -107,14 +109,20 @@ export function PaletteHost({
     return [
       ...fromScreen,
       action('Create', 'New task', Plus, newTask, 'Ctrl+N'),
-      action('Create', 'New note', SquarePen, () => void createNote()),
+      ...(isOn('notes') ? [action('Create', 'New note', SquarePen, () => void createNote())] : []),
       action('Create', 'New project', FolderPlus, () => setCreatingProject(true)),
-      action('Create', 'New project from a template', LayoutTemplate, () => setFromTemplate(true)),
+      ...(isOn('templates')
+        ? [
+            action('Create', 'New project from a template', LayoutTemplate, () =>
+              setFromTemplate(true),
+            ),
+          ]
+        : []),
       go('Today', Sun, { name: 'dashboard' }, 'Ctrl+1'),
       go('My tasks', ListChecks, { name: 'tasks' }, 'Ctrl+2'),
-      go('Calendar', CalendarDays, { name: 'calendar' }),
+      ...(isOn('calendar') ? [go('Calendar', CalendarDays, { name: 'calendar' })] : []),
       go('Projects', FolderKanban, { name: 'projects' }, 'Ctrl+3'),
-      go('Notes', NotebookPen, { name: 'notes', noteId: null }),
+      ...(isOn('notes') ? [go('Notes', NotebookPen, { name: 'notes', noteId: null })] : []),
       go('Trash', Trash2, { name: 'trash' }, 'Ctrl+4'),
       go('Settings', Settings, { name: 'settings' }, 'Ctrl+,'),
       isDark(theme)

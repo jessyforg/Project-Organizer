@@ -1,15 +1,28 @@
-import { useCallback, useEffect } from 'react';
-import { isFeatureOn, type FeatureId } from '@shared/features';
+import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
+import { isFeatureOn, type FeatureId, type FeatureSwitches } from '@shared/features';
 import { useQuery } from './data';
 import { useNavigation, type Route } from './navigation';
 
+/** The open profile's switches; undefined while settings load. */
+const FeaturesContext = createContext<FeatureSwitches | undefined>(undefined);
+
 /**
- * Whether each feature is switched on for the open profile (ADR-0027). While settings load,
- * every feature counts as on, so nothing flickers away.
+ * Loads the feature switches once for the whole app (ADR-0027), so a screen that opens later
+ * already knows them and never shows a switched-off feature for a moment.
+ */
+export function FeaturesProvider({ children }: { children: ReactNode }) {
+  const settings = useQuery('settings', () => window.api.settings.get());
+  return (
+    <FeaturesContext.Provider value={settings.data?.features}>{children}</FeaturesContext.Provider>
+  );
+}
+
+/**
+ * Whether each feature is switched on for the open profile. While settings load, every
+ * feature counts as on.
  */
 export function useFeatures(): (id: FeatureId) => boolean {
-  const settings = useQuery('settings', () => window.api.settings.get());
-  const switches = settings.data?.features;
+  const switches = useContext(FeaturesContext);
   return useCallback((id: FeatureId) => (switches ? isFeatureOn(switches, id) : true), [switches]);
 }
 

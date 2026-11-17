@@ -5,6 +5,7 @@ import type { IpcChannel } from '../../src/shared/ipc-channels';
 import type { Result } from '../../src/shared/result';
 import { createApi } from '../../src/preload/api';
 import { DataProvider } from '../../src/renderer/app/data';
+import { FeaturesProvider } from '../../src/renderer/app/features';
 import { NavigationProvider } from '../../src/renderer/app/navigation';
 import { QuickAddProvider } from '../../src/renderer/app/quick-add';
 import { ToastProvider } from '../../src/renderer/app/toasts';
@@ -67,16 +68,23 @@ export function installApi(handlers: Partial<Record<IpcChannel, Handler>> = {}):
   };
 }
 
-export function renderWithApp(ui: ReactNode) {
-  return render(
+/** The providers the app wraps every screen in. */
+export function AppProviders({ children }: { children: ReactNode }) {
+  return (
     <ToastProvider>
       <DataProvider>
-        <NavigationProvider>
-          <QuickAddProvider>{ui}</QuickAddProvider>
-        </NavigationProvider>
+        <FeaturesProvider>
+          <NavigationProvider>
+            <QuickAddProvider>{children}</QuickAddProvider>
+          </NavigationProvider>
+        </FeaturesProvider>
       </DataProvider>
-    </ToastProvider>,
+    </ToastProvider>
   );
+}
+
+export function renderWithApp(ui: ReactNode) {
+  return render(<AppProviders>{ui}</AppProviders>);
 }
 
 export { ok };

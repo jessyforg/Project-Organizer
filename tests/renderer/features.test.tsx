@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,19 @@ import { useInvalidate } from '../../src/renderer/app/data';
 import { useFeature, useLeaveSwitchedOffScreens } from '../../src/renderer/app/features';
 import { useNavigation, type Route } from '../../src/renderer/app/navigation';
 import { FeaturesPanel } from '../../src/renderer/features/settings/FeaturesPanel';
-import { installApi, ok, renderWithApp, SETTINGS_DEFAULTS } from './harness';
+import { PaletteHost } from '../../src/renderer/app/PaletteHost';
+import { PaletteRegistryProvider } from '../../src/renderer/app/palette-registry';
+import { Sidebar } from '../../src/renderer/app/Sidebar';
+import { SearchPage } from '../../src/renderer/features/search/SearchPage';
+import { TrashPage } from '../../src/renderer/features/trash/TrashPage';
+import {
+  AppProviders,
+  installApi,
+  makeTask,
+  ok,
+  renderWithApp,
+  SETTINGS_DEFAULTS,
+} from './harness';
 
 /** Settings whose feature switches the test can change, then reload. */
 function switchable(initial: FeatureSwitches = {}) {
@@ -69,8 +81,6 @@ describe('feature switches', () => {
     act(() => navigate({ name: 'calendar' }));
     expect(await screen.findByText(/route:dashboard/)).toBeInTheDocument();
   });
-
-  it.todo('hides the Notes link from the sidebar when Notes is off');
 });
 
 describe('FeaturesPanel', () => {
@@ -101,5 +111,148 @@ describe('FeaturesPanel', () => {
     renderWithApp(<FeaturesPanel />);
     const planning = await screen.findByRole('group', { name: 'Planning' });
     expect(within(planning).getByRole('switch', { name: 'Calendar' })).toBeInTheDocument();
+  });
+});
+
+const ALL_OFF: FeatureSwitches = {
+  notes: false,
+  calendar: false,
+  templates: false,
+  looks: false,
+};
+const PROFILE = {
+  id: '1f2e3d4c-5b6a-4978-8a6b-5c4d3e2f1a0b',
+  displayName: 'Work',
+  createdAt: '2026-03-10T09:00:00.000Z',
+  lastOpenedAt: '2026-03-10T09:00:00.000Z',
+};
+const NOTE_ITEM = {
+  kind: 'note' as const,
+  id: '0b1c2d3e-4f50-4617-8829-3a4b5c6d7e8f',
+  title: 'Roadmap note',
+  projectName: 'Inbox',
+  folderName: null,
+  archived: false,
+  completed: false,
+  icon: null,
+};
+
+describe('switched-off features in the shell', () => {
+  it('hides them from the sidebar', async () => {
+    installApi({
+      'settings:get': switchable(ALL_OFF).handler,
+      'favourites:list': () =>
+        ok([
+          {
+            id: 'f1',
+            kind: 'project',
+            itemId: 'p1',
+            projectId: null,
+            title: 'Site',
+            icon: null,
+            color: 'blue',
+            archived: false,
+          },
+        ]),
+    });
+    renderWithApp(
+      <PaletteRegistryProvider>
+        <Sidebar profile={PROFILE} />
+      </PaletteRegistryProvider>,
+    );
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await waitFor(() => expect(within(nav).queryByText('Notes')).toBeNull());
+    expect(within(nav).queryByText('Calendar')).toBeNull();
+    expect(within(nav).queryByRole('list', { name: 'Favourites' })).toBeNull();
+    expect(within(nav).getByText('My tasks')).toBeInTheDocument();
+  });
+
+  it('hides their palette actions and note items in the switcher', async () => {
+    const backend = installApi({
+      'settings:get': switchable(ALL_OFF).handler,
+      'switcher:recent': () => ok([NOTE_ITEM]),
+    });
+    function Host({ mode }: { mode: 'actions' | 'items' | null }) {
+      return (
+        <PaletteRegistryProvider>
+          <PaletteHost
+            mode={mode}
+            setMode={() => undefined}
+            newTask={() => undefined}
+            showShortcuts={() => undefined}
+            theme="light"
+          />
+        </PaletteRegistryProvider>
+      );
+    }
+    // The app loads settings at start, before the palette can be opened.
+    const { unmount, rerender } = renderWithApp(<Host mode={null} />);
+    await waitFor(() => expect(backend.callsTo('settings:get').length).toBeGreaterThan(0));
+    await act(() => Promise.resolve());
+    rerender(
+      <AppProviders>
+        <Host mode="actions" />
+      </AppProviders>,
+    );
+    await screen.findByRole('option', { name: /New task/ });
+    await waitFor(() => expect(screen.queryByRole('option', { name: /New note/ })).toBeNull());
+    for (const name of [/Go to Notes/, /Go to Calendar/, /New project from a template/]) {
+      expect(screen.queryByRole('option', { name })).toBeNull();
+    }
+    unmount();
+    renderWithApp(<Host mode="items" />);
+    await screen.findByRole('combobox');
+    await waitFor(() => expect(screen.queryByText('Roadmap note')).toBeNull());
+  });
+
+  it('leaves notes out of search results', async () => {
+    installApi({
+      'settings:get': switchable(ALL_OFF).handler,
+      'search:query': () =>
+        ok({
+          projects: [],
+          tasks: [makeTask({ title: 'Roadmap task' })],
+          notes: [
+            {
+              id: NOTE_ITEM.id,
+              title: 'Roadmap note',
+              excerpt: '',
+              projectId: 'p1',
+              folderId: null,
+              tagIds: [],
+              createdAt: '2026-03-10T09:00:00.000Z',
+              updatedAt: '2026-03-10T09:00:00.000Z',
+              archivedAt: null,
+              icon: null,
+              cover: null,
+              favourite: false,
+            },
+          ],
+        }),
+    });
+    renderWithApp(<SearchPage text="roadmap" />);
+    expect(await screen.findByText('Roadmap task')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Roadmap note')).toBeNull());
+  });
+
+  it('lists trashed items of switched-off features with a badge', async () => {
+    installApi({
+      'settings:get': switchable(ALL_OFF).handler,
+      'trash:list': () =>
+        ok([
+          {
+            batchId: 'b1',
+            kind: 'note',
+            title: 'Old note',
+            projectName: 'Inbox',
+            itemCount: 1,
+            deletedAt: '2026-03-01T10:00:00.000Z',
+            purgeAfter: '2026-03-31T10:00:00.000Z',
+          },
+        ]),
+    });
+    renderWithApp(<TrashPage />);
+    expect(await screen.findByText('Old note')).toBeInTheDocument();
+    expect(await screen.findByText('Notes is off')).toBeInTheDocument();
   });
 });

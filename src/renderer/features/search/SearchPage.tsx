@@ -1,5 +1,6 @@
 import { useDeferredValue } from 'react';
 import { useQuery } from '../../app/data';
+import { useFeature } from '../../app/features';
 import { useNavigation } from '../../app/navigation';
 import { Search } from 'lucide-react';
 import { EmptyState, ErrorNotice, PageHeader, Swatch } from '../../components/ui';
@@ -13,6 +14,7 @@ export function SearchPage({ text }: { text: string }) {
   const deferred = useDeferredValue(text);
   const { navigate } = useNavigation();
   const lookups = useLookups();
+  const notesOn = useFeature('notes');
   const results = useQuery(`search:${deferred}`, () => window.api.search.query({ text: deferred }));
 
   if (!deferred.trim()) {
@@ -28,7 +30,8 @@ export function SearchPage({ text }: { text: string }) {
       </div>
     );
   }
-  const data = results.data;
+  // Notes are left out while the Notes feature is off (ADR-0027).
+  const data = results.data && (notesOn ? results.data : { ...results.data, notes: [] });
   const empty =
     data && data.projects.length === 0 && data.tasks.length === 0 && data.notes.length === 0;
 

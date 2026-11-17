@@ -3,6 +3,7 @@ import { CircleCheck, FolderKanban, NotebookPen, Search, SquareCheck } from 'luc
 import type { SwitcherItem } from '@shared/domain';
 import { Dialog } from '../components/ui';
 import { ItemIcon } from '../features/looks/ItemIcon';
+import { useFeature } from './features';
 
 export type PaletteMode = 'actions' | 'items';
 
@@ -104,6 +105,8 @@ function PaletteBody({
   const [text, setText] = useState(mode === 'actions' ? '>' : '');
   const [active, setActive] = useState(0);
   const [includeArchived, setIncludeArchived] = useState(false);
+  // Notes are left out while the Notes feature is off (ADR-0027).
+  const notesOn = useFeature('notes');
   const [allActions] = useState(actions);
   const [found, setFound] = useState<{ items: SwitcherItem[]; error: string | null } | null>(null);
 
@@ -121,14 +124,14 @@ function PaletteBody({
       if (cancelled) return;
       setFound(
         result.ok
-          ? { items: result.data, error: null }
+          ? { items: result.data.filter((item) => item.kind !== 'note' || notesOn), error: null }
           : { items: [], error: result.error.message },
       );
     });
     return () => {
       cancelled = true;
     };
-  }, [inActions, query, includeArchived]);
+  }, [inActions, query, includeArchived, notesOn]);
 
   const matches: PaletteOption[] = inActions
     ? filterOptions(allActions, query)

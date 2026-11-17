@@ -4,7 +4,7 @@ import type { FavouriteItem } from '../../src/shared/domain';
 import { SidebarFavourites } from '../../src/renderer/app/SidebarFavourites';
 import { LooksRow } from '../../src/renderer/features/looks/LooksRow';
 import { useLooks, type LooksTarget } from '../../src/renderer/features/looks/useLooks';
-import { fail, installApi, ok, renderWithApp } from './harness';
+import { fail, installApi, ok, renderWithApp, SETTINGS_DEFAULTS } from './harness';
 
 const NOTE = '11111111-1111-4111-8111-111111111111';
 const PROJECT = '22222222-2222-4222-8222-222222222222';
@@ -158,6 +158,25 @@ describe('the sidebar favourites (ADR-0019)', () => {
     renderWithApp(<SidebarFavourites />);
     await waitFor(() => expect(backend.callsTo('favourites:list')).toHaveLength(1));
     expect(screen.queryByText('Favourites')).toBeNull();
+  });
+
+  it('hides notes while Notes is off and keeps their place when reordering (ADR-0027)', async () => {
+    const note = fav({ title: 'Roadmap' });
+    const a = fav({ kind: 'project', itemId: PROJECT, title: 'Website', color: 'teal' });
+    const b = fav({ kind: 'project', itemId: PROJECT, title: 'Shop', color: 'blue' });
+    const backend = installApi({
+      'favourites:list': () => ok([a, note, b]),
+      'settings:get': () => ok({ ...SETTINGS_DEFAULTS, features: { notes: false } }),
+    });
+    renderWithApp(<SidebarFavourites />);
+    const list = await screen.findByRole('list', { name: 'Favourites' });
+    await waitFor(() => expect(within(list).queryByText('Roadmap')).toBeNull());
+    const rows = within(list).getAllByRole('button');
+    fireEvent.keyDown(rows[0]!, { key: 'F10', shiftKey: true });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move down' }));
+    await waitFor(() =>
+      expect(backend.callsTo('favourites:reorder')).toEqual([{ ids: [b.id, note.id, a.id] }]),
+    );
   });
 
   it('lists favourites with badges and reorders and removes them from the keyboard menu', async () => {
