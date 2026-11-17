@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ACCENTS,
   ACTIVITY_RETENTION_DAYS,
+  normaliseSections,
   SURFACES,
   THEMES,
   type Accent,
@@ -58,6 +59,11 @@ const DEFAULTS: Appearance = {
   noteOutline: false,
   activityRetentionDays: 365,
   taskTables: {},
+  features: {},
+  dashboardSections: normaliseSections([]),
+  textScale: 100,
+  density: 'standard',
+  shortcuts: {},
 };
 
 export function SettingsPage({

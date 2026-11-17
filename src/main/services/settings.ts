@@ -2,11 +2,17 @@ import { z } from 'zod';
 import {
   ACCENTS,
   ACTIVITY_RETENTION_DAYS,
+  DASHBOARD_SECTIONS,
+  DENSITIES,
+  normaliseSections,
   SURFACES,
+  TEXT_SCALES,
   THEMES,
   type ProfileSettings,
 } from '@shared/domain';
-import { taskTablesSchema } from '@shared/schemas';
+import { featureSwitchesSchema } from '@shared/features';
+import { storedSectionsSchema, taskTablesSchema } from '@shared/schemas';
+import { shortcutOverridesSchema } from '@shared/shortcuts';
 import { nowIso, type ServiceContext } from './context';
 
 /** Each setting has a schema and a default; invalid or unknown stored values fall back to defaults. */
@@ -20,6 +26,14 @@ const SETTINGS = {
     schema: z.union(ACTIVITY_RETENTION_DAYS.map((d) => z.literal(d))),
     fallback: 365,
   },
+  features: { schema: featureSwitchesSchema, fallback: {} },
+  dashboardSections: {
+    schema: storedSectionsSchema.transform(normaliseSections),
+    fallback: DASHBOARD_SECTIONS.map((id) => ({ id, hidden: false })),
+  },
+  textScale: { schema: z.union(TEXT_SCALES.map((n) => z.literal(n))), fallback: 100 },
+  density: { schema: z.enum(DENSITIES), fallback: 'standard' },
+  shortcuts: { schema: shortcutOverridesSchema, fallback: {} },
 } as const satisfies Record<keyof ProfileSettings, { schema: z.ZodType; fallback: unknown }>;
 
 type Key = keyof ProfileSettings;
@@ -53,6 +67,11 @@ export class SettingsService {
       noteOutline: read('noteOutline'),
       activityRetentionDays: read('activityRetentionDays'),
       taskTables: read('taskTables'),
+      features: read('features'),
+      dashboardSections: read('dashboardSections'),
+      textScale: read('textScale'),
+      density: read('density'),
+      shortcuts: read('shortcuts'),
     };
   }
 

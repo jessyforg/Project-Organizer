@@ -34,6 +34,16 @@ const DEFAULTS: Partial<Record<IpcChannel, unknown>> = {
     noteOutline: false,
     activityRetentionDays: 365,
     taskTables: {},
+    features: {},
+    dashboardSections: [
+      { id: 'schedule', hidden: false },
+      { id: 'activity', hidden: false },
+      { id: 'milestones', hidden: false },
+      { id: 'projects', hidden: false },
+    ],
+    textScale: 100,
+    density: 'standard',
+    shortcuts: {},
   },
 };
 

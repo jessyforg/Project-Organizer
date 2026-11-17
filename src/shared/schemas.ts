@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { APP_LINK_KINDS } from './app-links';
 import { parseCover } from './covers';
+import { featureSwitchesSchema } from './features';
 import { ICON_VALUES } from './icons';
+import { shortcutOverridesSchema } from './shortcuts';
 import {
   COLOR_TOKENS,
   PRIORITIES,
@@ -14,6 +16,9 @@ import {
   CUSTOM_FIELD_TYPES,
   ACTIVITY_RETENTION_DAYS,
   SURFACES,
+  DASHBOARD_SECTIONS,
+  TEXT_SCALES,
+  DENSITIES,
 } from './domain';
 
 /** Input validation for domain operations. Used at the IPC boundary and by forms. */
@@ -357,6 +362,13 @@ export const taskTablesSchema = z.strictObject({
   project: tableColumns.optional(),
   myTasks: tableColumns.optional(),
 });
+/** Today's sections as stored; `normaliseSections` repairs order and duplicates on read. */
+export const storedSectionsSchema = z
+  .array(z.object({ id: z.string().max(40), hidden: z.boolean() }))
+  .max(20);
+const dashboardSectionsSchema = z
+  .array(z.strictObject({ id: z.enum(DASHBOARD_SECTIONS), hidden: z.boolean() }))
+  .max(DASHBOARD_SECTIONS.length);
 export const updateSettingsSchema = z.strictObject({
   theme: z.enum(THEMES).optional(),
   accent: z.enum(ACCENTS).optional(),
@@ -364,6 +376,11 @@ export const updateSettingsSchema = z.strictObject({
   noteOutline: z.boolean().optional(),
   activityRetentionDays: z.union(ACTIVITY_RETENTION_DAYS.map((d) => z.literal(d))).optional(),
   taskTables: taskTablesSchema.optional(),
+  features: featureSwitchesSchema.strict().optional(),
+  dashboardSections: dashboardSectionsSchema.optional(),
+  textScale: z.union(TEXT_SCALES.map((n) => z.literal(n))).optional(),
+  density: z.enum(DENSITIES).optional(),
+  shortcuts: shortcutOverridesSchema.strict().optional(),
 });
 export const emptySchema = z.strictObject({});
 

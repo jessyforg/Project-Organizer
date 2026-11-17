@@ -1,4 +1,6 @@
 import type { AppLinkKind } from './app-links';
+import type { FeatureSwitches } from './features';
+import type { ShortcutOverrides } from './shortcuts';
 
 export const STATUS_CATEGORIES = ['todo', 'in_progress', 'done', 'cancelled'] as const;
 export type StatusCategory = (typeof STATUS_CATEGORIES)[number];
@@ -327,6 +329,44 @@ export interface ProfileSettings {
   activityRetentionDays: ActivityRetention;
   /** Column layouts of the task tables (ADR-0022). */
   taskTables: TaskTableLayouts;
+  /** Features switched off or on; a missing ID means on (ADR-0027). */
+  features: FeatureSwitches;
+  /** Today's sections, in order (L1.4). */
+  dashboardSections: DashboardSection[];
+  /** Text size in percent (L6.13). */
+  textScale: TextScale;
+  density: Density;
+  /** Rebound shortcuts; a missing action uses its default (L6.8). */
+  shortcuts: ShortcutOverrides;
+}
+
+export const DASHBOARD_SECTIONS = ['schedule', 'activity', 'milestones', 'projects'] as const;
+export type DashboardSectionId = (typeof DASHBOARD_SECTIONS)[number];
+export interface DashboardSection {
+  id: DashboardSectionId;
+  hidden: boolean;
+}
+
+export const TEXT_SCALES = [90, 100, 110, 120, 130] as const;
+export type TextScale = (typeof TEXT_SCALES)[number];
+export const DENSITIES = ['standard', 'compact'] as const;
+export type Density = (typeof DENSITIES)[number];
+
+/** Keeps the first entry of each known section and adds missing ones, shown, in default order. */
+export function normaliseSections(
+  list: readonly { id: string; hidden: boolean }[],
+): DashboardSection[] {
+  const seen = new Set<string>();
+  const out: DashboardSection[] = [];
+  for (const entry of list) {
+    if (!(DASHBOARD_SECTIONS as readonly string[]).includes(entry.id) || seen.has(entry.id)) {
+      continue;
+    }
+    seen.add(entry.id);
+    out.push({ id: entry.id as DashboardSectionId, hidden: entry.hidden });
+  }
+  for (const id of DASHBOARD_SECTIONS) if (!seen.has(id)) out.push({ id, hidden: false });
+  return out;
 }
 
 /** One table column: built-in IDs, and later custom fields (ADR-0022). */

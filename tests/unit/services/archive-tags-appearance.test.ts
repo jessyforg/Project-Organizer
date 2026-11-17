@@ -88,6 +88,19 @@ describe('Tag usage', () => {
   });
 });
 
+const PREFERENCE_DEFAULTS = {
+  features: {},
+  dashboardSections: [
+    { id: 'schedule', hidden: false },
+    { id: 'activity', hidden: false },
+    { id: 'milestones', hidden: false },
+    { id: 'projects', hidden: false },
+  ],
+  textScale: 100,
+  density: 'standard',
+  shortcuts: {},
+};
+
 describe('Appearance settings', () => {
   it('defaults to the blue accent and cool surfaces, and saves choices', async () => {
     const p = await setupProfile();
@@ -98,6 +111,7 @@ describe('Appearance settings', () => {
       noteOutline: false,
       activityRetentionDays: 365,
       taskTables: {},
+      ...PREFERENCE_DEFAULTS,
     });
     expect(p.settings.update({ accent: 'teal', surface: 'warm' })).toEqual({
       theme: 'system',
@@ -106,6 +120,7 @@ describe('Appearance settings', () => {
       noteOutline: false,
       activityRetentionDays: 365,
       taskTables: {},
+      ...PREFERENCE_DEFAULTS,
     });
   });
 
