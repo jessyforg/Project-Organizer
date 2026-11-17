@@ -1,6 +1,7 @@
 import { CalendarCheck, Flag, FolderKanban, Plus } from 'lucide-react';
 import type { Task } from '@shared/domain';
 import { useQuery } from '../../app/data';
+import { useFeatures } from '../../app/features';
 import { useNavigation } from '../../app/navigation';
 import { useQuickAdd } from '../../app/quick-add';
 import {
@@ -23,6 +24,7 @@ export function DashboardPage() {
   const lookups = useLookups();
   const quickAdd = useQuickAdd();
   const { navigate } = useNavigation();
+  const isOn = useFeatures();
 
   if (dashboard.error) {
     return (
@@ -106,26 +108,30 @@ export function DashboardPage() {
               </EmptyState>
             </div>
           )}
-          {/* The profile-wide activity feed (ADR-0021). */}
-          <section className="dash-section" aria-label="Recent activity">
-            <div className="dash-section__header">
-              <h2>Recent activity</h2>
-            </div>
-            <div className="panel activity-panel">
-              <ActivityList
-                queryKey="recent"
-                load={(limit) => window.api.activity.recent({ limit })}
-                label="Recent activity"
-                showItem
-                pageSize={10}
-                more={false}
-              />
-            </div>
-          </section>
+          {isOn('activity') && (
+            <>
+              {/* The profile-wide activity feed (ADR-0021). */}
+              <section className="dash-section" aria-label="Recent activity">
+                <div className="dash-section__header">
+                  <h2>Recent activity</h2>
+                </div>
+                <div className="panel activity-panel">
+                  <ActivityList
+                    queryKey="recent"
+                    load={(limit) => window.api.activity.recent({ limit })}
+                    label="Recent activity"
+                    showItem
+                    pageSize={10}
+                    more={false}
+                  />
+                </div>
+              </section>
+            </>
+          )}
         </div>
 
         <div className="section" style={{ gap: 'var(--space-5)' }}>
-          {d.milestones.length > 0 && (
+          {isOn('milestones') && d.milestones.length > 0 && (
             // Overdue milestones first, then those due in the next 7 days (ADR-0020).
             <section className="dash-section" aria-label="Milestones">
               <div className="dash-section__header">

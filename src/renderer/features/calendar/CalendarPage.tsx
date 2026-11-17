@@ -3,6 +3,7 @@ import { AlertCircle, ChevronLeft, ChevronRight, Flag } from 'lucide-react';
 import type { MilestoneEntry, Task } from '@shared/domain';
 import { LIMITS } from '@shared/schemas';
 import { useQuery } from '../../app/data';
+import { useFeature } from '../../app/features';
 import { useNavigation } from '../../app/navigation';
 import { ErrorNotice, PageHeader, Swatch } from '../../components/ui';
 import {
@@ -68,18 +69,20 @@ export function CalendarPage() {
 
   // Milestones on their target dates (ADR-0020), with the same project and "done" filters.
   const range = { from: days[0]!, to: days.at(-1)! };
+  const milestonesOn = useFeature('milestones');
   const milestones = useQuery(`calendar-milestones:${JSON.stringify(range)}`, () =>
     window.api.milestones.inRange(range),
   );
   const milestonesByDay = useMemo(() => {
     const map = new Map<string, MilestoneEntry[]>();
-    for (const m of milestones.data ?? []) {
+    // Milestones are left out while the feature is off (ADR-0027).
+    for (const m of milestonesOn ? (milestones.data ?? []) : []) {
       if (projectId && m.projectId !== projectId) continue;
       if (!showClosed && m.completedAt !== null) continue;
       map.set(m.targetDate!, [...(map.get(m.targetDate!) ?? []), m]);
     }
     return map;
-  }, [milestones.data, projectId, showClosed]);
+  }, [milestones.data, milestonesOn, projectId, showClosed]);
 
   const openDay = (day: string) => {
     setAnchor(day);

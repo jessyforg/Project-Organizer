@@ -17,6 +17,9 @@ import { TaskTable } from '../../src/renderer/features/tasks/TaskTable';
 import { TaskDetails } from '../../src/renderer/features/tasks/TaskDetails';
 import { ProjectPage } from '../../src/renderer/features/projects/ProjectPage';
 import { ProjectsPage } from '../../src/renderer/features/projects/ProjectsPage';
+import { DashboardPage } from '../../src/renderer/features/dashboard/DashboardPage';
+import { CalendarPage } from '../../src/renderer/features/calendar/CalendarPage';
+import { localToday } from '../../src/renderer/lib/format';
 import {
   AppProviders,
   installApi,
@@ -445,5 +448,63 @@ describe('switched-off features on the Projects page and in lists', () => {
     await waitFor(() => expect(screen.queryByText('🚀')).toBeNull());
     expect(screen.queryByRole('button', { name: /New from template/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Templates…/ })).toBeNull();
+  });
+});
+
+const ENTRY = { ...MILESTONE, name: 'Launch day', projectName: 'Website', projectColor: 'blue' };
+
+function todayApi(features: FeatureSwitches) {
+  const today = localToday();
+  const entry = { ...ENTRY, targetDate: today };
+  return installApi({
+    'settings:get': switchable(features).handler,
+    'dashboard:get': () =>
+      ok({
+        today,
+        overdue: [],
+        dueToday: [makeTask({ title: 'Ship it', dueDate: today })],
+        upcoming: [],
+        recentlyCompleted: [],
+        activeProjects: [],
+        milestones: [entry],
+        openTaskCount: 1,
+        completedThisWeek: 0,
+      }),
+    'activity:recent': () => ok([]),
+    'milestones:inRange': () => ok([entry]),
+    'tasks:list': () => ok([]),
+  });
+}
+
+describe('switched-off features on Today and the calendar', () => {
+  it('Today without activity and milestones', async () => {
+    todayApi({ activity: false, milestones: false });
+    renderWithApp(<DashboardPage />);
+    expect(await screen.findByText('Ship it')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Recent activity' })).toBeNull(),
+    );
+    expect(screen.queryByRole('region', { name: 'Milestones' })).toBeNull();
+  });
+
+  it('Today with them on', async () => {
+    todayApi({});
+    renderWithApp(<DashboardPage />);
+    expect(await screen.findByRole('region', { name: 'Recent activity' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Milestones' })).toBeInTheDocument();
+  });
+
+  it('the calendar without milestones', async () => {
+    const backend = todayApi({ milestones: false });
+    renderWithApp(<CalendarPage />);
+    await waitFor(() => expect(backend.callsTo('tasks:list').length).toBeGreaterThan(0));
+    await act(() => Promise.resolve());
+    expect(screen.queryByText(/Launch day/)).toBeNull();
+  });
+
+  it('the calendar with milestones', async () => {
+    todayApi({});
+    renderWithApp(<CalendarPage />);
+    expect(await screen.findByText(/Launch day/)).toBeInTheDocument();
   });
 });
