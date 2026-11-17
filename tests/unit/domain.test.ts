@@ -123,3 +123,32 @@ describe('nameKey', () => {
     expect(nameKey('  Ñora ')).toBe(nameKey('ñORA'));
   });
 });
+
+describe('computeProgress with project rules (L6.11)', () => {
+  const tasks: ProgressTask[] = [
+    { id: 'a', parentTaskId: null, category: 'done' },
+    { id: 'b', parentTaskId: null, category: 'cancelled' },
+    { id: 'c', parentTaskId: null, category: 'cancelled', skipped: true },
+    { id: 'd', parentTaskId: null, category: 'todo' },
+  ];
+
+  it('leaves cancelled and skipped work out by default', () => {
+    expect(computeProgress(tasks)).toEqual({ done: 1, total: 2, ratio: 0.5 });
+  });
+
+  it('can count cancelled tasks as done', () => {
+    expect(computeProgress(tasks, { cancelled: 'done', skipped: 'exclude' })).toEqual({
+      done: 2,
+      total: 3,
+      ratio: 2 / 3,
+    });
+  });
+
+  it('can count skipped occurrences as done, separately', () => {
+    expect(computeProgress(tasks, { cancelled: 'exclude', skipped: 'done' })).toEqual({
+      done: 2,
+      total: 3,
+      ratio: 2 / 3,
+    });
+  });
+});

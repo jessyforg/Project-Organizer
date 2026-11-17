@@ -18,6 +18,7 @@ import {
   ACTIVITY_RETENTION_DAYS,
   SURFACES,
   DASHBOARD_SECTIONS,
+  PROGRESS_RULES,
   TEXT_SCALES,
   DENSITIES,
 } from './domain';
@@ -98,6 +99,8 @@ export const updateProjectSchema = z.strictObject({
   folderId: id.nullable().optional(),
   startDate: isoDateSchema.nullable().optional(),
   targetDate: isoDateSchema.nullable().optional(),
+  progressCancelled: z.enum(PROGRESS_RULES).optional(),
+  progressSkipped: z.enum(PROGRESS_RULES).optional(),
 });
 export const setProjectStateSchema = z.strictObject({ id, status: z.enum(PROJECT_STATES) });
 

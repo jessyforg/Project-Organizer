@@ -12,7 +12,7 @@ import { computeProgress } from '../domain/progress';
 import { AppError } from '../errors';
 import { recordActivity } from './activity';
 import { notFound, nowIso, placeholders, today, type ServiceContext } from './context';
-import { requireLiveProject } from './projects';
+import { progressRulesFor, requireLiveProject } from './projects';
 
 interface Row {
   id: string;
@@ -229,7 +229,8 @@ export class MilestoneService {
     if (ids.length === 0) return result;
     const rows = this.ctx.db
       .prepare(
-        `SELECT t.id, t.parent_task_id, s.category,
+        `SELECT t.id, t.parent_task_id, s.category, t.project_id,
+                t.skipped_at IS NOT NULL AS skipped,
                 coalesce(t.milestone_id, parent.milestone_id) AS milestone_id
          FROM tasks t
          JOIN project_statuses s ON s.id = t.status_id
@@ -243,12 +244,21 @@ export class MilestoneService {
       parent_task_id: string | null;
       category: StatusCategory;
       milestone_id: string;
+      project_id: string;
+      skipped: number;
     }[];
+    const rules = progressRulesFor(this.ctx, [...new Set(rows.map((r) => r.project_id))]);
     for (const id of ids) {
       const tasks = rows
         .filter((r) => r.milestone_id === id)
-        .map((r) => ({ id: r.id, parentTaskId: r.parent_task_id, category: r.category }));
-      result.set(id, computeProgress(tasks));
+        .map((r) => ({
+          id: r.id,
+          parentTaskId: r.parent_task_id,
+          category: r.category,
+          skipped: r.skipped === 1,
+        }));
+      const projectId = rows.find((r) => r.milestone_id === id)?.project_id;
+      result.set(id, computeProgress(tasks, projectId ? rules.get(projectId) : undefined));
     }
     return result;
   }

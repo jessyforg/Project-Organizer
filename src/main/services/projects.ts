@@ -8,7 +8,7 @@ import type {
 } from '@shared/domain';
 import type { CreateProjectInput, UpdateProjectInput } from '@shared/schemas';
 import type { Db } from '../db/connection';
-import { computeProgress } from '../domain/progress';
+import { computeProgress, type ProgressRules } from '../domain/progress';
 import { recordActivity } from './activity';
 import { AppError } from '../errors';
 import { notFound, nowIso, placeholders, type ServiceContext } from './context';
@@ -137,6 +137,8 @@ export class ProjectService {
       folderId: pick('folderId'),
       startDate: pick('startDate'),
       targetDate: pick('targetDate'),
+      progressCancelled: pick('progressCancelled'),
+      progressSkipped: pick('progressSkipped'),
     };
     assertDateOrder(next.startDate, next.targetDate, 'target date');
     const { db } = this.ctx;
@@ -146,7 +148,8 @@ export class ProjectService {
     db.transaction(() => {
       db.prepare(
         `UPDATE projects SET name = ?, description = ?, kind = ?, color = ?, folder_id = ?,
-           start_date = ?, target_date = ?, updated_at = ?
+           start_date = ?, target_date = ?, progress_cancelled = ?, progress_skipped = ?,
+           updated_at = ?
          WHERE id = ?`,
       ).run(
         next.name,
@@ -156,6 +159,8 @@ export class ProjectService {
         next.folderId,
         next.startDate,
         next.targetDate,
+        next.progressCancelled,
+        next.progressSkipped,
         nowIso(this.ctx),
         input.id,
       );
@@ -272,7 +277,7 @@ export class ProjectService {
     if (projectIds.length === 0) return result;
     const rows = this.ctx.db
       .prepare(
-        `SELECT t.id, t.project_id, t.parent_task_id, s.category
+        `SELECT t.id, t.project_id, t.parent_task_id, s.category, t.skipped_at IS NOT NULL AS skipped
          FROM tasks t JOIN project_statuses s ON s.id = t.status_id
          WHERE t.deleted_at IS NULL AND t.project_id IN (${placeholders(projectIds.length)})`,
       )
@@ -281,12 +286,19 @@ export class ProjectService {
       project_id: string;
       parent_task_id: string | null;
       category: StatusCategory;
+      skipped: number;
     }[];
+    const rules = progressRulesFor(this.ctx, projectIds);
     for (const projectId of projectIds) {
       const tasks = rows
         .filter((r) => r.project_id === projectId)
-        .map((r) => ({ id: r.id, parentTaskId: r.parent_task_id, category: r.category }));
-      result.set(projectId, computeProgress(tasks));
+        .map((r) => ({
+          id: r.id,
+          parentTaskId: r.parent_task_id,
+          category: r.category,
+          skipped: r.skipped === 1,
+        }));
+      result.set(projectId, computeProgress(tasks, rules.get(projectId)));
     }
     return result;
   }
@@ -310,4 +322,26 @@ export class ProjectService {
     const insert = db.prepare('INSERT INTO project_tags (project_id, tag_id) VALUES (?, ?)');
     for (const tagId of unique) insert.run(projectId, tagId);
   }
+}
+
+/** Each project's progress rules (L6.11). */
+export function progressRulesFor(
+  ctx: ServiceContext,
+  projectIds: string[],
+): Map<string, ProgressRules> {
+  const rows = ctx.db
+    .prepare(
+      `SELECT id, progress_cancelled, progress_skipped FROM projects
+       WHERE id IN (${placeholders(projectIds.length)})`,
+    )
+    .all(...projectIds) as { id: string; progress_cancelled: string; progress_skipped: string }[];
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      {
+        cancelled: r.progress_cancelled as ProgressRules['cancelled'],
+        skipped: r.progress_skipped as ProgressRules['skipped'],
+      },
+    ]),
+  );
 }

@@ -203,3 +203,18 @@ describe('the Recurring tasks switch', () => {
     expect(p.features.usage().recurrence).toBe(1);
   });
 });
+
+describe('progress rules per project (L6.11)', () => {
+  it('saves the rules and applies them to project and milestone progress', async () => {
+    const { p, project, milestone, task } = await repeating();
+    p.recurrence.generate();
+    p.recurrence.skipOccurrence(task.id);
+    // One skipped occurrence and one open one, both in the milestone.
+    expect(p.projects.progress(project.id)).toMatchObject({ done: 0, total: 1 });
+    const updated = p.projects.update({ id: project.id, progressSkipped: 'done' });
+    expect(updated.progressSkipped).toBe('done');
+    expect(p.projects.progress(project.id)).toMatchObject({ done: 1, total: 2 });
+    const m = p.milestones.list(project.id).find((x) => x.id === milestone.id)!;
+    expect(m.progress).toMatchObject({ done: 1, total: 2 });
+  });
+});

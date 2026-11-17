@@ -1,6 +1,13 @@
 import { useId, useState, type FormEvent } from 'react';
-import { COLOR_TOKENS, type ColorToken, type Project, type ProjectKind } from '@shared/domain';
+import {
+  COLOR_TOKENS,
+  type ColorToken,
+  type ProgressRule,
+  type Project,
+  type ProjectKind,
+} from '@shared/domain';
 import { useInvalidate, useQuery } from '../../app/data';
+import { useFeature } from '../../app/features';
 import { useNavigation } from '../../app/navigation';
 import { Dialog, Swatch } from '../../components/ui';
 import { useLookups } from '../tasks/useLookups';
@@ -39,6 +46,13 @@ function ProjectForm({ project, onDone }: { project: Project | undefined; onDone
   const [startDate, setStartDate] = useState(project?.startDate ?? '');
   const [targetDate, setTargetDate] = useState(project?.targetDate ?? '');
   const [tagIds, setTagIds] = useState<string[]>(project?.tagIds ?? []);
+  const [progressCancelled, setProgressCancelled] = useState<ProgressRule>(
+    project?.progressCancelled ?? 'exclude',
+  );
+  const [progressSkipped, setProgressSkipped] = useState<ProgressRule>(
+    project?.progressSkipped ?? 'exclude',
+  );
+  const recurrenceOn = useFeature('recurrence');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -75,7 +89,12 @@ function ProjectForm({ project, onDone }: { project: Project | undefined; onDone
       targetDate: targetDate || null,
     };
     const result = project
-      ? await window.api.projects.update({ id: project.id, ...fields })
+      ? await window.api.projects.update({
+          id: project.id,
+          ...fields,
+          progressCancelled,
+          ...(recurrenceOn ? { progressSkipped } : {}),
+        })
       : await window.api.projects.create({ ...fields, tagIds });
     if (result.ok && project) {
       const tagged = await window.api.tags.setProjectTags({ projectId: project.id, tagIds });
@@ -183,6 +202,40 @@ function ProjectForm({ project, onDone }: { project: Project | undefined; onDone
           />
         </div>
       </div>
+      {project && (
+        // How closed-but-not-done work counts in progress (L6.11).
+        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="field__label">Progress</legend>
+          <div className="task-details__grid">
+            <div className="field">
+              <label htmlFor={`${id}-cancelled`}>Cancelled tasks</label>
+              <select
+                id={`${id}-cancelled`}
+                className="select"
+                value={progressCancelled}
+                onChange={(e) => setProgressCancelled(e.target.value as ProgressRule)}
+              >
+                <option value="exclude">Not counted</option>
+                <option value="done">Count as done</option>
+              </select>
+            </div>
+            {recurrenceOn && (
+              <div className="field">
+                <label htmlFor={`${id}-skipped`}>Skipped occurrences</label>
+                <select
+                  id={`${id}-skipped`}
+                  className="select"
+                  value={progressSkipped}
+                  onChange={(e) => setProgressSkipped(e.target.value as ProgressRule)}
+                >
+                  <option value="exclude">Not counted</option>
+                  <option value="done">Count as done</option>
+                </select>
+              </div>
+            )}
+          </div>
+        </fieldset>
+      )}
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="field__label">Colour</legend>
         <div className="swatches">
