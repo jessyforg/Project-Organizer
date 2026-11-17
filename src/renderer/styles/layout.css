@@ -361,18 +361,22 @@
 }
 
 /* Dashboard columns */
-/* Today's sections (L1.4): in the chosen order, row by row, two to a row when there is room. */
+/* Today's sections (L1.4): in the chosen order, down the first column and then the second,
+   so a tall section leaves no gap beside a short one. The reading order is the saved order. */
 .dash-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
-  align-items: start;
+  column-count: 2;
+  column-gap: var(--space-5);
+}
+
+.dash-grid > * {
+  break-inside: avoid;
+  margin-bottom: var(--space-5);
 }
 
 /* Respond to the main area's width, which shrinks when the details panel is open. */
 @container main (max-width: 860px) {
   .dash-grid {
-    grid-template-columns: minmax(0, 1fr);
+    column-count: 1;
   }
 }
 

@@ -384,6 +384,26 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('radio', { name: 'Blue' }).check();
     await page.getByRole('radio', { name: 'Cool grey' }).check();
 
+    // Recording a shortcut, with a conflict shown (L6.8).
+    await page.getByRole('button', { name: 'Change shortcut for Command palette' }).click();
+    await page.keyboard.press('Control+b');
+    await expect(page.getByText('Ctrl+B is used for editing.')).toBeVisible();
+    await expectNoViolations(page, 'Settings (recording a shortcut)');
+    await page.keyboard.press('Escape');
+    // A switched-off feature that keeps data, and the Today screen card (ADR-0027, L1.4).
+    await page.getByRole('switch', { name: 'Notes' }).click();
+    await expect(page.getByText(/notes? kept while off/)).toBeVisible();
+    await expectNoViolations(page, 'Settings (Notes off)');
+    await page.getByRole('switch', { name: 'Notes' }).click();
+    // The largest text with compact density (L6.13).
+    await page.getByLabel('Text size').selectOption('130');
+    await page.getByRole('radio', { name: 'Compact' }).check();
+    await nav.getByRole('button', { name: 'Today' }).click();
+    await expectNoViolations(page, 'Today (130% text, compact)');
+    await nav.getByRole('button', { name: 'Settings' }).click();
+    await page.getByLabel('Text size').selectOption('100');
+    await page.getByRole('radio', { name: 'Standard' }).check();
+
     await page.keyboard.press('Control+n');
     await expect(page.getByRole('dialog', { name: 'New task' })).toBeVisible();
     await expectNoViolations(page, 'New task dialog');

@@ -88,6 +88,12 @@ export function ProfileSetup({
               ? 'Organise projects, tasks, notes, and deadlines. Start by creating a profile.'
               : 'Open a profile, create a new one, or restore one from a backup.'}
           </p>
+          {firstRun && (
+            // Make Katha yours: everything starts switched on (ADR-0027).
+            <p className="muted small">
+              Later, you can choose which features Katha shows in Settings → Features.
+            </p>
+          )}
         </div>
 
         {profiles.length > 0 && (

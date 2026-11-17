@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.0 — Everything left, plus feature preferences (unreleased, in progress)
+
+Built in stages on `feature/complete-1.0` (design: `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`).
+
+### Stage 1: feature preferences and personalisation
+
+- **Choose your features:** Settings → Features switches Notes, Board view, Calendar, Milestones, Activity, Custom fields, Templates, and Favourites, icons, and covers on and off for each profile ([ADR-0027](docs/DECISIONS/0027-feature-preferences.md)).
+  - **Hidden everywhere:** a switched-off feature leaves the sidebar, the command palette, menus, project pages, task details, tables, Today, the calendar, and search.
+  - **Nothing is deleted:** its data stays in backups and exports and comes back unchanged. Settings says how much it keeps ("3 milestones kept while off").
+  - **The trash** still lists items of switched-off features, with a badge, so emptying it never deletes something you cannot see.
+  - **Activity keeps recording** while its screens are hidden.
+  - **Defaults:** everything starts switched on, including in upgraded profiles.
+- **Today, your way:** show, hide, and reorder Today's sections in Settings → Today screen. Sections flow down two columns in the order you choose.
+- **Text size and density:** text from 90% to 130%, and a compact density with tighter spacing and rows.
+- **Your own shortcuts:** rebind the app's shortcuts in Settings → Keyboard shortcuts.
+  - **Conflicts:** keys another action, the note editor, or Ctrl+Alt (AltGr) would need are refused with a reason.
+  - **Reset:** "Reset" and "Reset all" restore the defaults.
+  - **Hints follow:** the palette, the shortcut list, and tooltips show your keys.
+
 ## 0.9.0 — Milestones, activity log, task table, custom fields, and templates (2026-10-24, not yet publicly released)
 
 Everything left in the feature plan, in one release. Profiles upgrade from schema v7 to v11 automatically, after a verified snapshot.

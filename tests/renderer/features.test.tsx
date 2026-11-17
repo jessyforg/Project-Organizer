@@ -21,6 +21,7 @@ import { DashboardPage } from '../../src/renderer/features/dashboard/DashboardPa
 import { CalendarPage } from '../../src/renderer/features/calendar/CalendarPage';
 import { localToday } from '../../src/renderer/lib/format';
 import { TodayPanel } from '../../src/renderer/features/settings/TodayPanel';
+import { ProfileSetup } from '../../src/renderer/features/profiles/ProfileSetup';
 import {
   AppProviders,
   installApi,
@@ -594,5 +595,15 @@ describe("Today's sections (L1.4)", () => {
         { id: 'completed', hidden: false },
       ],
     });
+  });
+});
+
+describe('first run', () => {
+  it('says where to choose features', async () => {
+    installApi({ 'profiles:listTrashed': () => ok([]) });
+    renderWithApp(<ProfileSetup profiles={[]} onChanged={() => Promise.resolve()} />);
+    expect(
+      await screen.findByText(/choose which features Katha shows in Settings → Features/),
+    ).toBeInTheDocument();
   });
 });

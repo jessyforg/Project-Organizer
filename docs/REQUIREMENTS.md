@@ -68,7 +68,8 @@ Priority for the next feature work (product owner, 2026-10-20): Notes (L1.5), th
 | L1.1 | Kanban board reflecting each project's statuses, with keyboard alternative to drag-and-drop | Should | R09 | Moves persist status and order; accessible move menu. Implemented 2026-10-20 (unreleased): moves are atomic; Move dialog for keyboard users ([ADR-0010](DECISIONS/0010-kanban-and-calendar.md)) | Low |
 | L1.2 | Milestones: name, description, target date, completion, progress, optional task association | Should | R04 | Distinct from tasks; progress uses R13 rules over associated tasks. Implemented in 0.9.0 ([ADR-0020](DECISIONS/0020-milestones.md)) | Low |
 | L1.3 | Dashboard milestone indicators | Should | L1.2 | Implemented in 0.9.0: overdue, and due within 7 days ([ADR-0020](DECISIONS/0020-milestones.md)) | Low |
-| L1.4 | Dashboard sections show/hide/reorder, per profile (no free-form resizing) | Could | R16 | Preferences persist per profile | Low |
+| L1.4 | Dashboard sections show/hide/reorder, per profile (no free-form resizing) | Could | R16 | Preferences persist per profile. Implemented in 1.0.0 stage 1 ([ADR-0027](DECISIONS/0027-feature-preferences.md)) | Low |
+| L1.6 | Feature preferences: each profile switches optional features on and off; off hides, never deletes (added 2026-11-17) | Should | R16 | Every entry point of a switched-off feature is hidden; data kept and restored unchanged. Implemented in 1.0.0 stage 1 ([ADR-0027](DECISIONS/0027-feature-preferences.md)) | Data loss |
 | L1.5 | Markdown notes (if R26 slipped); document list with search, tags, simple folders | Should | R04 | As R26; plus: notes searchable by title and body; tags; trash, backup, and JSON export include notes; images never fetched; only http/https/mailto links open. Implemented 2026-10-20 (awaiting review); projects serve as the folders ([ADR-0009](DECISIONS/0009-markdown-notes.md)) | XSS |
 | **L2 — profile protection (security workstream; threat model and recovery design approved first)** |||||
 | L2.1 | Optional profile password; verifier stored with a memory-hard KDF, never plaintext | Must (for L2) | R03 | Wrong password rejected; no plaintext anywhere | Security |
@@ -104,12 +105,12 @@ Priority for the next feature work (product owner, 2026-10-20): Notes (L1.5), th
 | L6.5 | Project package import as new project with preview, unique-name suggestion, all-or-nothing, crash recovery | Could | L6.4 | — | Data integrity |
 | L6.6 | Profile duplication with selectable content; new identity | Could | R03 | — | Low |
 | L6.7 | Operation history for imports/exports; retention; CSV export; eligible retries linked to originals | Could | L6.5 | Retry never duplicates changes | Duplication |
-| L6.8 | Customisable shortcuts with conflict detection and reset | Could | R23 | — | Low |
+| L6.8 | Customisable shortcuts with conflict detection and reset | Could | R23 | Implemented in 1.0.0 stage 1 ([ADR-0027](DECISIONS/0027-feature-preferences.md)) | Low |
 | L6.9 | Custom task weights and authorised manual progress overrides | Could | R13 | Override clearly labelled; no double-counting | Correctness |
 | L6.10 | Approval workflow: Completed vs Approved; per-project rules for progress counting and reopen clearing approval; approval history preserved | Could | R09, L5.1 | — | Correctness |
 | L6.11 | Per-project rules for cancelled tasks and skipped occurrences in progress | Could | R13, L3.2 | — | Correctness |
 | L6.12 | Rich-text documents alongside Markdown, per-document format preserved through export/backup | Could | L1.5 | — | XSS |
-| L6.13 | Adjustable text size; standard/compact density | Could | R22 | — | Low |
+| L6.13 | Adjustable text size; standard/compact density | Could | R22 | Implemented in 1.0.0 stage 1 (90–130%, compact; [ADR-0027](DECISIONS/0027-feature-preferences.md)) | Low |
 | L6.14 | Configurable automatic backup schedule and retention | Could | R20 | — | Low |
 
 ## 5. Future Optional Expansion

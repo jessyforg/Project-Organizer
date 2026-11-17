@@ -2,6 +2,39 @@
 
 Newest entries first.
 
+## 2026-11-17 — Release 1.0.0, stage 1: feature preferences and personalisation
+
+**Approval:** the product owner said "merge and push" for 0.9.0, which was squash-merged and pushed as `d459533`. They then asked for everything left in one release, plus feature preferences, as a portfolio project. They approved the design (approach A: one release in ten stages, preferences first; reminders keep running in the tray) and the stage 1 plan, built natively. The branch is `feature/complete-1.0`. The design is in `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`, and decisions are in [ADR-0027](DECISIONS/0027-feature-preferences.md).
+
+**What was built:**
+- **Feature switches:** eight features can be switched off per profile.
+  - **Hidden everywhere:** a switched-off feature leaves the sidebar, palette, switcher, search, project pages, task details, tables, Today, and the calendar.
+  - **Nothing is deleted:** its data is kept and comes back unchanged.
+  - **The trash** still lists everything, with a badge.
+  - **Activity** keeps recording.
+  - **Settings → Features** shows how much each switched-off feature keeps, from a new read-only channel, `features:usage`.
+  - **First run:** the welcome screen says where features are chosen.
+- **Today's sections (L1.4):** show, hide, and reorder, including Recently completed as a fifth section. Sections flow down two columns in the saved order.
+- **Text size and compact density (L6.13).**
+- **Customisable shortcuts (L6.8):** conflicts with other actions, the editor's keys, and Ctrl+Alt are refused with a reason. Hints show the current keys.
+- **No schema change, and no new dependency.**
+
+**Found during the work:**
+- **Loading:** each screen loaded settings on its own, so a screen opened later would have shown switched-off features for a moment. The switches and shortcut bindings now load once, in a `FeaturesProvider`.
+- **Favourites:** reordering them with some hidden would have been refused, because the service needs every favourite. Hidden ones now keep their places.
+- **Today:** the screenshot review found a large gap beside short sections in the first row-by-row grid. Today now uses ordered columns.
+- **Test environment:** Vitest must be run from PowerShell here. Git Bash's `/e/` drive casing loads Vitest twice.
+
+**Verification:**
+- Typecheck, lint, and formatting are clean. 677 of 677 unit and component tests pass (45 new).
+- 34 of 34 end-to-end tests pass, in two consecutive full runs. The two new workflows (30–31) are in `tests/e2e/features.spec.ts`. The new axe scans cover Settings while a shortcut is recorded, Settings with Notes off, and Today at 130% compact, in light and dark.
+- `npm audit --omit=dev`: 0 vulnerabilities.
+- Screenshots reviewed in light and dark: Settings (Features, Today screen, shortcuts while recording), Today, and a project at 130% compact in a 900×600 window.
+
+**Not done in this stage:** the installer is not rebuilt (that comes at the mid-point, after stage 5).
+
+**Next step:** stage 2, recurring tasks (schema v12).
+
 ## 2026-11-17 — Release 0.9.0, stage 6 (part 5): zod 4.6.7, Electron 44.10.1, release checks; ready for the product owner's check
 
 **Updated (exact pins, each at least two weeks old, checked against npm publish times at 05:16 UTC):**
