@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { render } from '@testing-library/react';
-import type { Project, Task, WorkflowStatus } from '../../src/shared/domain';
+import type { ProfileSettings, Project, Task, WorkflowStatus } from '../../src/shared/domain';
 import type { IpcChannel } from '../../src/shared/ipc-channels';
 import type { Result } from '../../src/shared/result';
 import { createApi } from '../../src/preload/api';
@@ -18,6 +18,25 @@ export interface FakeBackend {
 
 const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
 
+export const SETTINGS_DEFAULTS: ProfileSettings = {
+  theme: 'system',
+  accent: 'blue',
+  surface: 'cool',
+  noteOutline: false,
+  activityRetentionDays: 365,
+  taskTables: {},
+  features: {},
+  dashboardSections: [
+    { id: 'schedule', hidden: false },
+    { id: 'activity', hidden: false },
+    { id: 'milestones', hidden: false },
+    { id: 'projects', hidden: false },
+  ],
+  textScale: 100,
+  density: 'standard',
+  shortcuts: {},
+};
+
 const DEFAULTS: Partial<Record<IpcChannel, unknown>> = {
   'projects:list': [],
   'tags:list': [],
@@ -27,24 +46,7 @@ const DEFAULTS: Partial<Record<IpcChannel, unknown>> = {
   'tasks:list': [],
   'trash:list': [],
   'dependencies:list': { prerequisites: [], dependents: [] },
-  'settings:get': {
-    theme: 'system',
-    accent: 'blue',
-    surface: 'cool',
-    noteOutline: false,
-    activityRetentionDays: 365,
-    taskTables: {},
-    features: {},
-    dashboardSections: [
-      { id: 'schedule', hidden: false },
-      { id: 'activity', hidden: false },
-      { id: 'milestones', hidden: false },
-      { id: 'projects', hidden: false },
-    ],
-    textScale: 100,
-    density: 'standard',
-    shortcuts: {},
-  },
+  'settings:get': SETTINGS_DEFAULTS,
 };
 
 /** Installs `window.api` built by the real bridge factory over a scripted fake backend. */

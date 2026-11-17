@@ -15,6 +15,7 @@ import { TrashPage } from '../features/trash/TrashPage';
 import { applyPalette } from '../theme/palettes';
 import type { PaletteMode } from './CommandPalette';
 import { useQuery } from './data';
+import { useLeaveSwitchedOffScreens } from './features';
 import { useFocusMode } from './focus';
 import { useNavigation, type Route } from './navigation';
 import { isDark, PaletteHost } from './PaletteHost';
@@ -71,6 +72,7 @@ export function Shell({
     [newTask, navigate, openTask],
   );
   useShortcuts(handlers);
+  useLeaveSwitchedOffScreens();
 
   // Move focus to the page when the route changes, for keyboard and screen-reader users.
   const routeKey = route.name === 'project' ? `project:${route.id}` : route.name;
