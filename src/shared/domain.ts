@@ -91,7 +91,14 @@ export interface Project {
   cover: string | null;
   /** Starred; shown in the sidebar's Favourites. */
   favourite: boolean;
+  /** How cancelled tasks count in progress (L6.11): left out, or as done. */
+  progressCancelled: ProgressRule;
+  /** How skipped occurrences of recurring tasks count in progress (L6.11). */
+  progressSkipped: ProgressRule;
 }
+
+export const PROGRESS_RULES = ['exclude', 'done'] as const;
+export type ProgressRule = (typeof PROGRESS_RULES)[number];
 
 export interface Task {
   id: string;
@@ -116,6 +123,12 @@ export interface Task {
   milestoneId: string | null;
   /** Values of the project's live custom fields, by field ID (ADR-0023). */
   customValues: Record<string, CustomValue>;
+  /** The recurring series this task is an occurrence of (ADR-0028); null otherwise. */
+  seriesId: string | null;
+  /** The schedule date this occurrence stands for; its due date can be moved away from it. */
+  occurrenceDate: string | null;
+  /** When this occurrence was skipped; it then has a cancelled status. */
+  skippedAt: string | null;
 }
 
 export const CUSTOM_FIELD_TYPES = [

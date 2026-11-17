@@ -118,6 +118,9 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     completedSubtaskCount: 0,
     milestoneId: null,
     customValues: {},
+    seriesId: null,
+    occurrenceDate: null,
+    skippedAt: null,
     ...overrides,
   };
 }
@@ -141,6 +144,8 @@ export function makeProject(overrides: Partial<Project> = {}): Project {
     cover: null,
     favourite: false,
     tagIds: [],
+    progressCancelled: 'exclude',
+    progressSkipped: 'exclude',
     ...overrides,
   };
 }

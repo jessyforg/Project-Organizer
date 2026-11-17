@@ -8,6 +8,7 @@ import type {
   Project,
   ProjectKind,
   ProjectState,
+  ProgressRule,
   StatusCategory,
   Tag,
   Task,
@@ -101,13 +102,16 @@ export interface ProjectRow {
   icon: string | null;
   cover: string | null;
   favourite: number;
+  progress_cancelled: string;
+  progress_skipped: string;
 }
 
 export const PROJECT_SELECT = `
   SELECT p.id, p.folder_id, p.name, p.description, p.kind, p.status, p.is_inbox, p.color,
          p.start_date, p.target_date, p.archived_at, p.created_at, p.updated_at,
          (SELECT json_group_array(tag_id) FROM project_tags WHERE project_id = p.id) AS tag_ids,
-         p.icon, p.cover, EXISTS (SELECT 1 FROM favourites WHERE project_id = p.id) AS favourite
+         p.icon, p.cover, EXISTS (SELECT 1 FROM favourites WHERE project_id = p.id) AS favourite,
+         p.progress_cancelled, p.progress_skipped
   FROM projects p`;
 
 export function toProject(row: ProjectRow): Project {
@@ -129,6 +133,8 @@ export function toProject(row: ProjectRow): Project {
     icon: row.icon,
     cover: row.cover,
     favourite: row.favourite === 1,
+    progressCancelled: row.progress_cancelled as ProgressRule,
+    progressSkipped: row.progress_skipped as ProgressRule,
   };
 }
 
@@ -153,12 +159,15 @@ export interface TaskRow {
   completed_subtask_count: number;
   milestone_id: string | null;
   custom_json: string;
+  series_id: string | null;
+  occurrence_date: string | null;
+  skipped_at: string | null;
 }
 
 export const TASK_SELECT = `
   SELECT t.id, t.project_id, t.parent_task_id, t.status_id, s.category AS status_category,
          t.title, t.description, t.priority, t.start_date, t.due_date, t.sort_key,
-         t.completed_at, t.created_at, t.updated_at,
+         t.completed_at, t.created_at, t.updated_at, t.series_id, t.occurrence_date, t.skipped_at,
          (SELECT json_group_array(tag_id) FROM task_tags WHERE task_id = t.id) AS tag_ids,
          (SELECT json_group_array(depends_on_task_id) FROM task_dependencies WHERE task_id = t.id)
            AS prerequisite_ids,
@@ -200,6 +209,9 @@ export function toTask(row: TaskRow): Task {
     completedSubtaskCount: row.completed_subtask_count,
     milestoneId: row.milestone_id,
     customValues: JSON.parse(row.custom_json) as Task['customValues'],
+    seriesId: row.series_id,
+    occurrenceDate: row.occurrence_date,
+    skippedAt: row.skipped_at,
   };
 }
 

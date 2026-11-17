@@ -460,4 +460,53 @@ export const profileMigrations: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    // Recurring tasks (ADR-0028): a series makes occurrence tasks; series_dates remembers every
+    // date already handled (generated or skipped), so a date is never made twice, even after an
+    // occurrence is deleted for good. Projects choose how cancelled and skipped work counts (L6.11).
+    version: 12,
+    name: 'recurring_tasks',
+    sql: `
+      CREATE TABLE task_series (
+        id TEXT PRIMARY KEY NOT NULL,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        rule_json TEXT NOT NULL,
+        title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+        description TEXT,
+        priority TEXT,
+        tag_ids_json TEXT NOT NULL DEFAULT '[]',
+        milestone_id TEXT REFERENCES milestones(id) ON DELETE SET NULL,
+        stopped_at TEXT,
+        deleted_at TEXT,
+        deletion_batch_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        CHECK ((deleted_at IS NULL) = (deletion_batch_id IS NULL))
+      ) STRICT;
+      CREATE INDEX task_series_project ON task_series (project_id, deleted_at);
+      CREATE TABLE series_dates (
+        series_id TEXT NOT NULL REFERENCES task_series(id) ON DELETE CASCADE,
+        date TEXT NOT NULL,
+        outcome TEXT NOT NULL CHECK (outcome IN ('generated', 'skipped')),
+        PRIMARY KEY (series_id, date)
+      ) STRICT;
+      ALTER TABLE tasks ADD COLUMN series_id TEXT REFERENCES task_series(id) ON DELETE SET NULL;
+      ALTER TABLE tasks ADD COLUMN occurrence_date TEXT;
+      ALTER TABLE tasks ADD COLUMN skipped_at TEXT;
+      CREATE UNIQUE INDEX tasks_series_occurrence ON tasks (series_id, occurrence_date)
+        WHERE series_id IS NOT NULL;
+      CREATE TRIGGER tasks_series_top_level_insert BEFORE INSERT ON tasks
+      WHEN NEW.series_id IS NOT NULL AND NEW.parent_task_id IS NOT NULL BEGIN
+        SELECT RAISE(ABORT, 'Only top-level tasks can repeat.');
+      END;
+      CREATE TRIGGER tasks_series_top_level_update BEFORE UPDATE OF series_id, parent_task_id ON tasks
+      WHEN NEW.series_id IS NOT NULL AND NEW.parent_task_id IS NOT NULL BEGIN
+        SELECT RAISE(ABORT, 'Only top-level tasks can repeat.');
+      END;
+      ALTER TABLE projects ADD COLUMN progress_cancelled TEXT NOT NULL DEFAULT 'exclude'
+        CHECK (progress_cancelled IN ('exclude', 'done'));
+      ALTER TABLE projects ADD COLUMN progress_skipped TEXT NOT NULL DEFAULT 'exclude'
+        CHECK (progress_skipped IN ('exclude', 'done'));
+    `,
+  },
 ];

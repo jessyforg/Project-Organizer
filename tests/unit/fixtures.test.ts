@@ -125,6 +125,31 @@ function fillV10(db: ReturnType<typeof openDatabase>) {
   );
 }
 
+// Built at 0.9.0 (released): templates. Its upgrade to v12 adds recurring tasks.
+const V11_TEMPLATE = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d';
+function fillV11(db: ReturnType<typeof openDatabase>) {
+  fillV10(db);
+  db.prepare(
+    `INSERT INTO templates (id, name, name_key, description, content_json, created_at, updated_at)
+     VALUES (?, 'Weekly review', 'weekly review', NULL, ?, 'x', 'x')`,
+  ).run(
+    V11_TEMPLATE,
+    JSON.stringify({
+      version: 1,
+      project: { kind: 'general', color: null, description: null },
+      statuses: [
+        { name: 'To do', category: 'todo', isDefault: true },
+        { name: 'Done', category: 'done', isDefault: false },
+      ],
+      tags: [],
+      milestones: [],
+      fields: [],
+      tasks: [],
+      notes: [],
+    }),
+  );
+}
+
 async function build(
   file: string,
   migrations: typeof profileMigrations,
@@ -214,6 +239,7 @@ if (process.env['REGENERATE_FIXTURES']) {
     await build(path.join(DIR, 'profile-v8.db'), profileMigrations.slice(0, 8), fillV8);
     await build(path.join(DIR, 'profile-v9.db'), profileMigrations.slice(0, 9), fillV9);
     await build(path.join(DIR, 'profile-v10.db'), profileMigrations.slice(0, 10), fillV10);
+    await build(path.join(DIR, 'profile-v11.db'), profileMigrations.slice(0, 11), fillV11);
   });
 } else {
   describe('upgrades from committed fixtures', () => {
@@ -235,6 +261,7 @@ if (process.env['REGENERATE_FIXTURES']) {
       ['profile-v8.db', profileMigrations],
       ['profile-v9.db', profileMigrations],
       ['profile-v10.db', profileMigrations],
+      ['profile-v11.db', profileMigrations],
     ] as const)(
       '%s upgrades to the current schema with integrity intact',
       async (name, migrations) => {
@@ -440,6 +467,28 @@ if (process.env['REGENERATE_FIXTURES']) {
       });
       s.customFields.setValue({ taskId: V9_TASK, fieldId: field.id, value: 3 });
       expect(s.tasks.get(V9_TASK).customValues).toEqual({ [field.id]: 3 });
+      db.close();
+    });
+
+    it('keeps profile v11 templates and tasks, and adds recurring tasks (schema v12)', async () => {
+      const db = openDatabase(copy('profile-v11.db'));
+      await migrate({
+        db,
+        migrations: profileMigrations,
+        snapshotDir: tempDir(),
+        clock,
+        logger: nullLogger,
+      });
+      const ctx = { db, clock, newId: randomUUID };
+      runProfileMaintenance(ctx, nullLogger);
+      const s = createProfileServices(ctx);
+      expect(s.templates.get(V11_TEMPLATE).name).toBe('Weekly review');
+      const task = s.tasks.get(V10_TASK);
+      expect(task).toMatchObject({ seriesId: null, occurrenceDate: null, skippedAt: null });
+      expect(s.projects.get(task.projectId)).toMatchObject({
+        progressCancelled: 'exclude',
+        progressSkipped: 'exclude',
+      });
       db.close();
     });
 

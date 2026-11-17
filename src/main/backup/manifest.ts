@@ -26,6 +26,8 @@ export const COUNTED_TABLES = [
   'custom_fields',
   'custom_values',
   'templates',
+  'task_series',
+  'series_dates',
   'settings',
 ] as const;
 

@@ -8,8 +8,9 @@ import {
   type RecurrenceRule,
 } from '../../src/shared/recurrence';
 
-const rule = (r: Partial<RecurrenceRule> & Pick<RecurrenceRule, 'frequency' | 'start'>) =>
-  ({ interval: 1, mode: 'schedule', ...r });
+const rule = (
+  r: Partial<RecurrenceRule> & Pick<RecurrenceRule, 'frequency' | 'start'>,
+): RecurrenceRule => ({ interval: 1, mode: 'schedule', ...r });
 
 describe('occurrencesBetween', () => {
   it('steps days from the start, not from the range', () => {
