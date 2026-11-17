@@ -32,6 +32,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { parseIcon, type LucideIconName } from '@shared/icons';
+import { useFeature } from '../../app/features';
 
 /** The lucide components behind the built-in icons (ADR-0019). */
 export const LUCIDE: Record<LucideIconName, LucideIcon> = {
@@ -72,7 +73,9 @@ export const LUCIDE: Record<LucideIconName, LucideIcon> = {
  * always shown beside it.
  */
 export function ItemIcon({ value, className }: { value: string | null; className?: string }) {
-  const icon = parseIcon(value);
+  // Icons are not shown while Favourites, icons, and covers is off (ADR-0027).
+  const looksOn = useFeature('looks');
+  const icon = looksOn ? parseIcon(value) : null;
   if (!icon) return null;
   const classes = ['item-icon', className].filter(Boolean).join(' ');
   if (icon.kind === 'emoji') {

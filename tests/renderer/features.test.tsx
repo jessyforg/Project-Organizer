@@ -13,13 +13,19 @@ import { PaletteRegistryProvider } from '../../src/renderer/app/palette-registry
 import { Sidebar } from '../../src/renderer/app/Sidebar';
 import { SearchPage } from '../../src/renderer/features/search/SearchPage';
 import { TrashPage } from '../../src/renderer/features/trash/TrashPage';
+import { TaskTable } from '../../src/renderer/features/tasks/TaskTable';
+import { TaskDetails } from '../../src/renderer/features/tasks/TaskDetails';
+import { ProjectPage } from '../../src/renderer/features/projects/ProjectPage';
+import { ProjectsPage } from '../../src/renderer/features/projects/ProjectsPage';
 import {
   AppProviders,
   installApi,
+  makeProject,
   makeTask,
   ok,
   renderWithApp,
   SETTINGS_DEFAULTS,
+  STATUSES,
 } from './harness';
 
 /** Settings whose feature switches the test can change, then reload. */
@@ -254,5 +260,190 @@ describe('switched-off features in the shell', () => {
     renderWithApp(<TrashPage />);
     expect(await screen.findByText('Old note')).toBeInTheDocument();
     expect(await screen.findByText('Notes is off')).toBeInTheDocument();
+  });
+});
+
+const ESTIMATE = '44444444-4444-4444-8444-444444444444';
+
+describe('switched-off features in tables', () => {
+  it('hides milestone and field columns and keeps them in the saved layout', async () => {
+    const backend = installApi({
+      'settings:get': switchable({ milestones: false, customFields: false }).handler,
+      'statuses:listAll': () => ok(STATUSES),
+      'milestones:listAll': () => ok([]),
+      'projects:list': () => ok([makeProject()]),
+    });
+    renderWithApp(
+      <TaskTable
+        view="project"
+        label="Tasks"
+        tasks={[makeTask({ title: 'Alpha' })]}
+        fields={[
+          {
+            id: ESTIMATE,
+            projectId: 'p1',
+            name: 'Estimate',
+            type: 'number',
+            options: [],
+            sortKey: 1024,
+            valueCount: 0,
+          },
+        ]}
+      />,
+    );
+    const grid = await screen.findByRole('grid', { name: 'Tasks' });
+    await waitFor(() => {
+      const headers = within(grid)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent);
+      expect(headers).not.toContain('Milestone');
+      expect(headers).not.toContain('Estimate');
+      expect(headers).toContain('Priority');
+    });
+    expect(screen.queryByLabelText('Field filter')).toBeNull();
+    const groupBy = screen.getByLabelText('Group by');
+    expect(within(groupBy).queryByRole('option', { name: 'Milestone' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    const dialog = screen.getByRole('dialog', { name: 'Table columns' });
+    expect(within(dialog).queryByRole('checkbox', { name: 'Milestone' })).toBeNull();
+    expect(within(dialog).queryByRole('checkbox', { name: 'Estimate' })).toBeNull();
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Priority' }));
+    await waitFor(() => expect(backend.callsTo('settings:update')).toHaveLength(1));
+    const saved = (
+      backend.callsTo('settings:update')[0] as {
+        taskTables: { project: { id: string; hidden: boolean }[] };
+      }
+    ).taskTables.project;
+    expect(saved.map((c) => c.id)).toEqual(
+      expect.arrayContaining(['milestone', `field:${ESTIMATE}`]),
+    );
+    expect(saved.find((c) => c.id === 'milestone')?.hidden).toBe(false);
+    expect(saved.find((c) => c.id === 'priority')?.hidden).toBe(true);
+  });
+});
+
+const EVERYTHING_OFF: FeatureSwitches = {
+  notes: false,
+  board: false,
+  calendar: false,
+  milestones: false,
+  activity: false,
+  customFields: false,
+  templates: false,
+  looks: false,
+};
+const MILESTONE = {
+  id: 'm1',
+  projectId: 'p1',
+  name: 'Launch',
+  description: null,
+  targetDate: null,
+  completedAt: null,
+  createdAt: '2026-03-10T09:00:00.000Z',
+  updatedAt: '2026-03-10T09:00:00.000Z',
+  progress: { done: 0, total: 0, ratio: null },
+  favourite: false,
+};
+const ESTIMATE_FIELD = {
+  id: ESTIMATE,
+  projectId: 'p1',
+  name: 'Estimate',
+  type: 'number' as const,
+  options: [],
+  sortKey: 1024,
+  valueCount: 0,
+};
+const BACKLINK = {
+  noteId: 'n1',
+  title: 'Plan',
+  snippet: 'see task',
+  archived: false,
+  updatedAt: '2026-03-10T09:00:00.000Z',
+};
+
+function pageApi(features: FeatureSwitches) {
+  return installApi({
+    'settings:get': switchable(features).handler,
+    'projects:get': () =>
+      ok({
+        project: makeProject({ icon: 'emoji:🚀', cover: 'preset:dawn' }),
+        progress: { done: 0, total: 1, ratio: 0 },
+        statuses: STATUSES,
+        suggestCompletion: false,
+      }),
+    'projects:list': () => ok([makeProject()]),
+    'tasks:get': () => ok(makeTask({ id: 't1', title: 'Alpha', projectId: 'p1' })),
+    'statuses:list': () => ok(STATUSES),
+    'milestones:list': () => ok([MILESTONE]),
+    'customFields:list': () => ok([ESTIMATE_FIELD]),
+    'links:mentionedIn': () => ok([BACKLINK]),
+  });
+}
+
+describe('switched-off features on project pages and task details', () => {
+  it('task details without milestone, fields, activity, and mentions', async () => {
+    pageApi(EVERYTHING_OFF);
+    renderWithApp(<TaskDetails taskId="t1" />);
+    expect(await screen.findByLabelText('Priority')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+    expect(screen.queryByLabelText('Milestone')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Fields' })).toBeNull();
+    expect(screen.queryByText(/Mentioned in/)).toBeNull();
+  });
+
+  it('task details show them when they are on', async () => {
+    pageApi({});
+    renderWithApp(<TaskDetails taskId="t1" />);
+    expect(await screen.findByLabelText('Milestone')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Activity' })).toBeInTheDocument();
+    expect(await screen.findByText(/Mentioned in/)).toBeInTheDocument();
+  });
+
+  it('project page without board, notes, milestones, activity, and looks', async () => {
+    pageApi(EVERYTHING_OFF);
+    renderWithApp(<ProjectPage projectId="p1" />);
+    const tasks = await screen.findByRole('heading', { name: 'Tasks' });
+    expect(tasks).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+    expect(screen.queryByRole('button', { name: /Board/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Table/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Notes' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Milestones' })).toBeNull();
+    expect(screen.queryByText('🚀')).toBeNull();
+    expect(document.querySelector('.cover--banner')).toBeNull();
+  });
+
+  it('project menu without templates, fields, and looks', async () => {
+    pageApi(EVERYTHING_OFF);
+    renderWithApp(<ProjectPage projectId="p1" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'More project actions' }));
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: /Archive/ })).toBeInTheDocument();
+    for (const name of [/template/i, /Custom fields/, /icon/i, /cover/i, /favourites/i]) {
+      expect(within(menu).queryByRole('menuitem', { name })).toBeNull();
+    }
+  });
+});
+
+describe('switched-off features on the Projects page and in lists', () => {
+  it('has no template buttons and no icons', async () => {
+    installApi({
+      'settings:get': switchable(EVERYTHING_OFF).handler,
+      'projects:list': () =>
+        ok([
+          { ...makeProject({ icon: 'emoji:🚀' }), progress: { done: 0, total: 0, ratio: null } },
+        ]),
+    });
+    renderWithApp(
+      <PaletteRegistryProvider>
+        <Sidebar profile={PROFILE} />
+        <ProjectsPage />
+      </PaletteRegistryProvider>,
+    );
+    expect((await screen.findAllByText('Website')).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.queryByText('🚀')).toBeNull());
+    expect(screen.queryByRole('button', { name: /New from template/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Templates…/ })).toBeNull();
   });
 });

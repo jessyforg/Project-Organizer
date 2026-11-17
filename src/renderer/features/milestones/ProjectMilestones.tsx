@@ -13,6 +13,7 @@ import {
 import type { Milestone, Project } from '@shared/domain';
 import { LIMITS } from '@shared/schemas';
 import { useInvalidate, useQuery } from '../../app/data';
+import { useFeature } from '../../app/features';
 import { useToast } from '../../app/toasts';
 import { Dialog, MenuButton, ProgressMeter, type MenuItem } from '../../components/ui';
 import { formatDate, localToday } from '../../lib/format';
@@ -35,6 +36,7 @@ export function ProjectMilestones({
   project: Project;
   onShowTasks: (milestoneId: string) => void;
 }) {
+  const looksOn = useFeature('looks');
   const milestones = useQuery(`milestones:${project.id}`, () =>
     window.api.milestones.list({ projectId: project.id }),
   );
@@ -82,13 +84,17 @@ export function ProjectMilestones({
 
   const itemsFor = (m: Milestone): MenuItem[] => [
     { label: 'Show its tasks', icon: Filter, onSelect: () => onShowTasks(m.id) },
-    m.favourite
-      ? {
-          label: 'Remove from favourites',
-          icon: StarOff,
-          onSelect: () => void setFavourite(m, false),
-        }
-      : { label: 'Add to favourites', icon: Star, onSelect: () => void setFavourite(m, true) },
+    ...(!looksOn
+      ? []
+      : m.favourite
+        ? [
+            {
+              label: 'Remove from favourites',
+              icon: StarOff,
+              onSelect: () => void setFavourite(m, false),
+            },
+          ]
+        : [{ label: 'Add to favourites', icon: Star, onSelect: () => void setFavourite(m, true) }]),
     ...(readOnly
       ? []
       : [

@@ -23,6 +23,7 @@ import { useNavigation } from '../../app/navigation';
 import { usePaletteActions } from '../../app/palette-registry';
 import { useToast } from '../../app/toasts';
 import { Tabs } from '../../components/Tabs';
+import { useFeatures } from '../../app/features';
 import {
   ConfirmDialog,
   EmptyState,
@@ -114,12 +115,15 @@ function ProjectView({
   const lookups = useLookups();
   const createNote = useCreateNote();
   const looks = useLooks();
+  const isOn = useFeatures();
   const [editing, setEditing] = useState(false);
   const [workflowOpen, setWorkflowOpen] = useState(false);
   const [fieldsOpen, setFieldsOpen] = useState(false);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [confirmTrash, setConfirmTrash] = useState(false);
-  const [view, setView] = useState<'list' | 'board' | 'table'>('list');
+  const [chosenView, setView] = useState<'list' | 'board' | 'table'>('list');
+  // A board chosen before Board view was switched off shows the list (ADR-0027).
+  const view = chosenView === 'board' && !isOn('board') ? 'list' : chosenView;
   const [pageTab, setPageTab] = useState<'work' | 'activity'>('work');
   const [chosenFilters, setFilters] = useState({
     ...PROJECT_DEFAULTS,
@@ -137,7 +141,10 @@ function ProjectView({
     chosenFilters.milestone !== '' &&
     chosenFilters.milestone !== 'none' &&
     !milestones.data.some((m) => m.id === chosenFilters.milestone);
-  const filters = staleMilestone ? { ...chosenFilters, milestone: '' } : chosenFilters;
+  // With Milestones switched off, a milestone filter is ignored (ADR-0027).
+  const filters =
+    staleMilestone || !isOn('milestones') ? { ...chosenFilters, milestone: '' } : chosenFilters;
+  const shownMilestones = isOn('milestones') ? (milestones.data ?? []) : [];
   const tasksSection = useRef<HTMLElement>(null);
   /** From the Milestones section: the list view, filtered to that milestone. */
   const showMilestoneTasks = (id: string) => {
@@ -218,8 +225,16 @@ function ProjectView({
   };
   const moreItems: MenuItem[] = [
     ...looks.itemsFor(looksTarget),
-    fieldsItem,
-    { label: 'Save as template…', icon: LayoutTemplate, onSelect: () => setSavingTemplate(true) },
+    ...(isOn('customFields') ? [fieldsItem] : []),
+    ...(isOn('templates')
+      ? [
+          {
+            label: 'Save as template…',
+            icon: LayoutTemplate,
+            onSelect: () => setSavingTemplate(true),
+          },
+        ]
+      : []),
     {
       ...(project.status === 'active'
         ? { label: 'Mark completed', icon: CheckCircle2, onSelect: () => setStatus('completed') }
@@ -257,12 +272,172 @@ function ProjectView({
           },
         ]),
     // The Inbox has no ⋯ menu, so its fields and looks are offered here.
-    ...(project.isInbox ? [fieldsItem, ...looks.itemsFor(looksTarget)] : moreItems),
+    ...(project.isInbox
+      ? [...(isOn('customFields') ? [fieldsItem] : []), ...looks.itemsFor(looksTarget)]
+      : moreItems),
   ]);
   const tagNames = project.tagIds
     .map((t) => lookups.tags.get(t)?.name)
     .filter(Boolean)
     .join(', ');
+
+  // With Activity switched off there are no tabs, only the work (ADR-0027).
+  const work = (
+    <>
+      <div className="panel project-head__summary">
+        <dl className="facts">
+          <div>
+            <dt>Type</dt>
+            <dd>{project.kind === 'software' ? 'Software development' : 'General'}</dd>
+          </div>
+          {project.startDate && (
+            <div>
+              <dt>Starts</dt>
+              <dd>{formatDate(project.startDate, today)}</dd>
+            </div>
+          )}
+          {project.targetDate && (
+            <div>
+              <dt>Target</dt>
+              <dd>{formatDate(project.targetDate, today)}</dd>
+            </div>
+          )}
+          {tagNames && (
+            <div>
+              <dt>Tags</dt>
+              <dd>{tagNames}</dd>
+            </div>
+          )}
+        </dl>
+        <div>
+          <ProgressMeter progress={progress} label={`${project.name} progress`} />
+          <p className="stamp">Calculated from tasks; cancelled tasks are not counted.</p>
+        </div>
+      </div>
+
+      {suggestCompletion && (
+        <div className="notice">
+          <p>Every task in this project is done.</p>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() =>
+              void run(
+                window.api.projects.setStatus({ id: project.id, status: 'completed' }),
+                'Project marked completed.',
+              )
+            }
+          >
+            Mark project completed
+          </button>
+        </div>
+      )}
+      {archived && (
+        <div className="notice">
+          <p>This project is archived. Unarchive it to add tasks.</p>
+          <button type="button" className="btn" onClick={unarchive}>
+            <ArchiveRestore aria-hidden /> Unarchive
+          </button>
+        </div>
+      )}
+
+      {isOn('milestones') && (
+        <ProjectMilestones project={project} onShowTasks={showMilestoneTasks} />
+      )}
+
+      <section className="section" aria-labelledby="project-tasks" ref={tasksSection}>
+        <div className="section__header">
+          <h2 id="project-tasks">Tasks</h2>
+          <div className="segmented" role="group" aria-label="Task view">
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+              <List aria-hidden /> List
+            </button>
+            {isOn('board') && (
+              <button
+                type="button"
+                aria-pressed={view === 'board'}
+                onClick={() => setView('board')}
+              >
+                <Columns3 aria-hidden /> Board
+              </button>
+            )}
+            <button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')}>
+              <Table2 aria-hidden /> Table
+            </button>
+          </div>
+        </div>
+        {!archived && <InlineAdd projectId={project.id} />}
+        {view === 'board' && (
+          <TaskBoard project={project} statuses={statuses} milestones={shownMilestones} />
+        )}
+        {view !== 'board' && (
+          <>
+            <FilterBar
+              value={filters}
+              defaults={PROJECT_DEFAULTS}
+              onChange={(next) => {
+                setFilters(next);
+                setLimit(PAGE_SIZE);
+              }}
+              tags={lookups.tagList}
+              milestones={shownMilestones}
+              allowManualSort
+            />
+            {tasks.error && <ErrorNotice error={tasks.error} onRetry={tasks.reload} />}
+            {tasks.data && tasks.data.length === 0 && (
+              <div className="panel">
+                <EmptyState
+                  icon={ClipboardList}
+                  title={
+                    JSON.stringify(filters) === JSON.stringify(PROJECT_DEFAULTS)
+                      ? 'No tasks in this project yet.'
+                      : 'No tasks match these filters.'
+                  }
+                >
+                  {JSON.stringify(filters) === JSON.stringify(PROJECT_DEFAULTS) && !archived
+                    ? 'Type a title in “Add a task” above and press Enter.'
+                    : null}
+                </EmptyState>
+              </div>
+            )}
+            {view === 'table' && tasks.data && tasks.data.length > 0 && (
+              <TaskTable
+                view="project"
+                fields={customFields.data ?? []}
+                tasks={tasks.data}
+                label={`Tasks in ${project.name}`}
+              />
+            )}
+            {view === 'table' && tasks.data?.length === TABLE_LIMIT && (
+              <p className="muted small">
+                Showing the first {TABLE_LIMIT.toLocaleString()} tasks. Use filters to narrow the
+                table.
+              </p>
+            )}
+            {view === 'list' && tasks.data && tasks.data.length > 0 && (
+              <TaskList
+                label={`Tasks in ${project.name}`}
+                tasks={tasks.data}
+                grouping={{ kind: 'statuses', statuses }}
+                today={today}
+                separateUndated={deferred.sort === 'due'}
+                tags={lookups.tags}
+              />
+            )}
+            {view === 'list' && tasks.data && (
+              <LoadMore
+                shown={tasks.data.length}
+                limit={limit}
+                onMore={() => setLimit((l) => l + PAGE_SIZE)}
+              />
+            )}
+          </>
+        )}
+      </section>
+
+      {isOn('notes') && <ProjectNotes project={project} />}
+    </>
+  );
 
   return (
     <div className="page">
@@ -279,7 +454,7 @@ function ProjectView({
           </>
         }
         // With an icon, the tile above the title shows it; otherwise the colour does.
-        leading={project.icon ? undefined : <Swatch color={project.color} />}
+        leading={project.icon && isOn('looks') ? undefined : <Swatch color={project.color} />}
         title={project.name}
         titleAdornment={
           <>
@@ -305,188 +480,31 @@ function ProjectView({
         }
       />
 
-      <Tabs
-        label="Project"
-        tabs={[
-          { id: 'work', label: 'Work' },
-          { id: 'activity', label: 'Activity' },
-        ]}
-        selected={pageTab}
-        onSelect={setPageTab}
-      >
-        {pageTab === 'activity' ? (
-          // The project's own changes and those of its tasks, notes, and milestones (ADR-0021).
-          <ActivityList
-            queryKey={`project:${project.id}`}
-            load={(limit) => window.api.activity.forProject({ projectId: project.id, limit })}
-            label={`Activity in ${project.name}`}
-            showItem
-          />
-        ) : (
-          <>
-            <div className="panel project-head__summary">
-              <dl className="facts">
-                <div>
-                  <dt>Type</dt>
-                  <dd>{project.kind === 'software' ? 'Software development' : 'General'}</dd>
-                </div>
-                {project.startDate && (
-                  <div>
-                    <dt>Starts</dt>
-                    <dd>{formatDate(project.startDate, today)}</dd>
-                  </div>
-                )}
-                {project.targetDate && (
-                  <div>
-                    <dt>Target</dt>
-                    <dd>{formatDate(project.targetDate, today)}</dd>
-                  </div>
-                )}
-                {tagNames && (
-                  <div>
-                    <dt>Tags</dt>
-                    <dd>{tagNames}</dd>
-                  </div>
-                )}
-              </dl>
-              <div>
-                <ProgressMeter progress={progress} label={`${project.name} progress`} />
-                <p className="stamp">Calculated from tasks; cancelled tasks are not counted.</p>
-              </div>
-            </div>
-
-            {suggestCompletion && (
-              <div className="notice">
-                <p>Every task in this project is done.</p>
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  onClick={() =>
-                    void run(
-                      window.api.projects.setStatus({ id: project.id, status: 'completed' }),
-                      'Project marked completed.',
-                    )
-                  }
-                >
-                  Mark project completed
-                </button>
-              </div>
-            )}
-            {archived && (
-              <div className="notice">
-                <p>This project is archived. Unarchive it to add tasks.</p>
-                <button type="button" className="btn" onClick={unarchive}>
-                  <ArchiveRestore aria-hidden /> Unarchive
-                </button>
-              </div>
-            )}
-
-            <ProjectMilestones project={project} onShowTasks={showMilestoneTasks} />
-
-            <section className="section" aria-labelledby="project-tasks" ref={tasksSection}>
-              <div className="section__header">
-                <h2 id="project-tasks">Tasks</h2>
-                <div className="segmented" role="group" aria-label="Task view">
-                  <button
-                    type="button"
-                    aria-pressed={view === 'list'}
-                    onClick={() => setView('list')}
-                  >
-                    <List aria-hidden /> List
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={view === 'board'}
-                    onClick={() => setView('board')}
-                  >
-                    <Columns3 aria-hidden /> Board
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={view === 'table'}
-                    onClick={() => setView('table')}
-                  >
-                    <Table2 aria-hidden /> Table
-                  </button>
-                </div>
-              </div>
-              {!archived && <InlineAdd projectId={project.id} />}
-              {view === 'board' && (
-                <TaskBoard
-                  project={project}
-                  statuses={statuses}
-                  milestones={milestones.data ?? []}
-                />
-              )}
-              {view !== 'board' && (
-                <>
-                  <FilterBar
-                    value={filters}
-                    defaults={PROJECT_DEFAULTS}
-                    onChange={(next) => {
-                      setFilters(next);
-                      setLimit(PAGE_SIZE);
-                    }}
-                    tags={lookups.tagList}
-                    milestones={milestones.data ?? []}
-                    allowManualSort
-                  />
-                  {tasks.error && <ErrorNotice error={tasks.error} onRetry={tasks.reload} />}
-                  {tasks.data && tasks.data.length === 0 && (
-                    <div className="panel">
-                      <EmptyState
-                        icon={ClipboardList}
-                        title={
-                          JSON.stringify(filters) === JSON.stringify(PROJECT_DEFAULTS)
-                            ? 'No tasks in this project yet.'
-                            : 'No tasks match these filters.'
-                        }
-                      >
-                        {JSON.stringify(filters) === JSON.stringify(PROJECT_DEFAULTS) && !archived
-                          ? 'Type a title in “Add a task” above and press Enter.'
-                          : null}
-                      </EmptyState>
-                    </div>
-                  )}
-                  {view === 'table' && tasks.data && tasks.data.length > 0 && (
-                    <TaskTable
-                      view="project"
-                      fields={customFields.data ?? []}
-                      tasks={tasks.data}
-                      label={`Tasks in ${project.name}`}
-                    />
-                  )}
-                  {view === 'table' && tasks.data?.length === TABLE_LIMIT && (
-                    <p className="muted small">
-                      Showing the first {TABLE_LIMIT.toLocaleString()} tasks. Use filters to narrow
-                      the table.
-                    </p>
-                  )}
-                  {view === 'list' && tasks.data && tasks.data.length > 0 && (
-                    <TaskList
-                      label={`Tasks in ${project.name}`}
-                      tasks={tasks.data}
-                      grouping={{ kind: 'statuses', statuses }}
-                      today={today}
-                      separateUndated={deferred.sort === 'due'}
-                      tags={lookups.tags}
-                    />
-                  )}
-                  {view === 'list' && tasks.data && (
-                    <LoadMore
-                      shown={tasks.data.length}
-                      limit={limit}
-                      onMore={() => setLimit((l) => l + PAGE_SIZE)}
-                    />
-                  )}
-                </>
-              )}
-            </section>
-
-            <ProjectNotes project={project} />
-          </>
-        )}
-      </Tabs>
+      {isOn('activity') ? (
+        <Tabs
+          label="Project"
+          tabs={[
+            { id: 'work', label: 'Work' },
+            { id: 'activity', label: 'Activity' },
+          ]}
+          selected={pageTab}
+          onSelect={setPageTab}
+        >
+          {pageTab === 'activity' ? (
+            // The project's own changes and those of its tasks, notes, and milestones (ADR-0021).
+            <ActivityList
+              queryKey={`project:${project.id}`}
+              load={(limit) => window.api.activity.forProject({ projectId: project.id, limit })}
+              label={`Activity in ${project.name}`}
+              showItem
+            />
+          ) : (
+            work
+          )}
+        </Tabs>
+      ) : (
+        work
+      )}
 
       <ProjectDialog open={editing} project={project} onClose={() => setEditing(false)} />
       <SaveTemplateDialog

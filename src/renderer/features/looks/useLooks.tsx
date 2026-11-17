@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Smile, Star, StarOff } from 'lucide-react';
 import { useInvalidate } from '../../app/data';
+import { useFeature } from '../../app/features';
 import { useToast } from '../../app/toasts';
 import type { MenuItem } from '../../components/ui';
 import { CoverPicker, IconPicker } from './Pickers';
@@ -22,6 +23,8 @@ export interface LooksTarget {
  * menus, and the palette, and the pickers they open. Render `dialogs` once beside the menus.
  */
 export function useLooks() {
+  // Favourites, icons, and covers are offered only while the feature is on (ADR-0027).
+  const looksOn = useFeature('looks');
   const invalidate = useInvalidate();
   const toast = useToast();
   const [icon, setIcon] = useState<LooksTarget | null>(null);
@@ -51,7 +54,8 @@ export function useLooks() {
       : { label: 'Add to favourites', icon: Star, onSelect: () => void setFavourite(target, true) };
 
   /** The star, then the icon and cover when the item can be edited. */
-  const itemsFor = (target: LooksTarget): MenuItem[] => [
+  const itemsFor = (target: LooksTarget): MenuItem[] => (looksOn ? allItemsFor(target) : []);
+  const allItemsFor = (target: LooksTarget): MenuItem[] => [
     favouriteItem(target),
     ...(target.editable
       ? [

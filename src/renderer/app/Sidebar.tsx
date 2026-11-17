@@ -126,7 +126,7 @@ export const Sidebar = forwardRef<HTMLInputElement, { profile: ProfileSummary }>
             onClick={() => navigate({ name: 'project', id: inbox.id })}
             {...projectMenu.bind(inbox, 'Inbox')}
           >
-            {inbox.icon ? <ItemIcon value={inbox.icon} /> : <Inbox aria-hidden />}
+            {inbox.icon && isOn('looks') ? <ItemIcon value={inbox.icon} /> : <Inbox aria-hidden />}
             <span className="nav__label">Inbox</span>
           </button>
         )}
@@ -140,7 +140,7 @@ export const Sidebar = forwardRef<HTMLInputElement, { profile: ProfileSummary }>
             onClick={() => navigate({ name: 'project', id: p.id })}
             {...projectMenu.bind(p)}
           >
-            {p.icon ? <ItemIcon value={p.icon} /> : <Swatch color={p.color} />}
+            {p.icon && isOn('looks') ? <ItemIcon value={p.icon} /> : <Swatch color={p.color} />}
             <span className="nav__label">{p.name}</span>
             {p.status === 'completed' && <span className="nav__count">Done</span>}
           </button>

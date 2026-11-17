@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Folder, ProjectListItem } from '@shared/domain';
 import { useInvalidate, useQuery } from '../../app/data';
+import { useFeatures } from '../../app/features';
 import { useNavigation } from '../../app/navigation';
 import { useToast } from '../../app/toasts';
 import { FolderNameDialog } from '../../components/FolderNameDialog';
@@ -32,6 +33,7 @@ import { useProjectMenu } from './useProjectMenu';
 
 export function ProjectsPage() {
   const [showArchived, setShowArchived] = useState(false);
+  const isOn = useFeatures();
   const [fromTemplate, setFromTemplate] = useState(false);
   const [managingTemplates, setManagingTemplates] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -79,12 +81,16 @@ export function ProjectsPage() {
             <button type="button" className="btn" onClick={() => setFolderDialog({})}>
               <FolderPlus aria-hidden /> New folder
             </button>
-            <button type="button" className="btn" onClick={() => setManagingTemplates(true)}>
-              <LayoutTemplate aria-hidden /> Templates…
-            </button>
-            <button type="button" className="btn" onClick={() => setFromTemplate(true)}>
-              <CopyPlus aria-hidden /> New from template
-            </button>
+            {isOn('templates') && (
+              <>
+                <button type="button" className="btn" onClick={() => setManagingTemplates(true)}>
+                  <LayoutTemplate aria-hidden /> Templates…
+                </button>
+                <button type="button" className="btn" onClick={() => setFromTemplate(true)}>
+                  <CopyPlus aria-hidden /> New from template
+                </button>
+              </>
+            )}
             <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
               <Plus aria-hidden /> New project
             </button>
@@ -176,6 +182,7 @@ export function ProjectsPage() {
 
 function ProjectRows({ projects }: { projects: ProjectListItem[] }) {
   const { navigate } = useNavigation();
+  const isOn = useFeatures();
   const menu = useProjectMenu();
   const today = localToday();
   return (
@@ -183,7 +190,7 @@ function ProjectRows({ projects }: { projects: ProjectListItem[] }) {
       <ul className="project-list">
         {projects.map((p) => (
           <li key={p.id} className="project-row">
-            {p.icon ? <ItemIcon value={p.icon} /> : <Swatch color={p.color} />}
+            {p.icon && isOn('looks') ? <ItemIcon value={p.icon} /> : <Swatch color={p.color} />}
             <div className="project-row__main">
               <div className="project-row__name">
                 <button

@@ -18,6 +18,7 @@ import {
 } from '@shared/domain';
 import type { UpdateTaskInput } from '@shared/schemas';
 import { useInvalidate, useQuery } from '../../app/data';
+import { useFeatures } from '../../app/features';
 import { useNavigation } from '../../app/navigation';
 import { useToast } from '../../app/toasts';
 import { Dialog } from '../../components/ui';
@@ -123,6 +124,12 @@ export function TaskTable({
   const { applyUpdate } = useTaskActions();
   const invalidate = useInvalidate();
   const toast = useToast();
+  const isOn = useFeatures();
+  /** Columns of switched-off features stay in the layout but are not shown (ADR-0027). */
+  const featureHidden = (columnId: string) =>
+    (columnId === 'milestone' && !isOn('milestones')) ||
+    (columnId.startsWith('field:') && !isOn('customFields'));
+  const fieldsOn = isOn('customFields');
 
   const [sort, setSort] = useState<{ column: ColumnId; direction: SortDirection } | null>(null);
   const [groupBy, setGroupBy] = useState<GroupBy>('none');
@@ -153,23 +160,25 @@ export function TaskTable({
   const layout = (pending ?? saved).map((c) =>
     dragWidth?.id === c.id ? { ...c, width: dragWidth.width } : c,
   );
-  const shown = layout.filter((c) => !c.hidden);
+  const shown = layout.filter((c) => !c.hidden && !featureHidden(c.id));
   const defs = shown.map((c) => DEF.get(c.id)!);
   const template = shown.map((c) => `${c.width}px`).join(' ');
-  const filterField = lookups.fields.get(fieldFilter.fieldId);
+  const filterField = fieldsOn ? lookups.fields.get(fieldFilter.fieldId) : undefined;
   const filtered = filterField
     ? tasks.filter((t) =>
         fieldMatches(filterField, t.customValues[filterField.id], fieldFilter.value),
       )
     : tasks;
-  const groupLabel = DEF.get(groupBy)?.label.toLocaleLowerCase() ?? groupBy;
-  const rows = tableRows(sortTasks(filtered, sort, lookups), groupBy, lookups, `No ${groupLabel}`);
   const groups = [
-    ...GROUPS.filter((g) => g.views.includes(view)),
-    ...fields
+    ...GROUPS.filter((g) => g.views.includes(view) && !featureHidden(g.id)),
+    ...(fieldsOn ? fields : [])
       .filter((f) => f.type === 'select' || f.type === 'checkbox')
       .map((f) => ({ id: `field:${f.id}` as GroupBy, label: f.name, views: [view] })),
   ];
+  // Grouping by a switched-off feature's column falls back to no groups.
+  const grouping: GroupBy = groups.some((g) => g.id === groupBy) ? groupBy : 'none';
+  const groupLabel = DEF.get(grouping)?.label.toLocaleLowerCase() ?? grouping;
+  const rows = tableRows(sortTasks(filtered, sort, lookups), grouping, lookups, `No ${groupLabel}`);
 
   // Keep the focused cell inside the table when rows or columns change.
   const row = Math.min(focus.row, Math.max(0, rows.length - 1));
@@ -368,7 +377,7 @@ export function TaskTable({
           <label htmlFor={`${id}-group`}>Group by</label>
           <select
             id={`${id}-group`}
-            value={groupBy}
+            value={grouping}
             onChange={(e) => setGroupBy(e.target.value as GroupBy)}
           >
             {groups.map((g) => (
@@ -378,7 +387,7 @@ export function TaskTable({
             ))}
           </select>
         </div>
-        {fields.length > 0 && (
+        {fieldsOn && fields.length > 0 && (
           <FieldFilter fields={fields} value={fieldFilter} onChange={setFieldFilter} />
         )}
         <button type="button" className="btn btn--small" onClick={() => setColumnsOpen(true)}>
@@ -540,6 +549,7 @@ export function TaskTable({
         view={view}
         layout={layout}
         fields={fields}
+        isHidden={featureHidden}
         onClose={() => setColumnsOpen(false)}
         onChange={(next) => void saveLayout(next)}
       />
@@ -659,6 +669,7 @@ function ColumnsDialog({
   view,
   layout,
   fields,
+  isHidden,
   onClose,
   onChange,
 }: {
@@ -666,13 +677,18 @@ function ColumnsDialog({
   view: TableView;
   layout: TaskTableColumn[];
   fields: CustomField[];
+  /** Columns of switched-off features: not listed, but kept in place (ADR-0027). */
+  isHidden: (columnId: string) => boolean;
   onClose: () => void;
   onChange: (next: TaskTableColumn[]) => void;
 }) {
+  const listed = layout.filter((c) => !isHidden(c.id));
+  /** Swaps a listed column with its listed neighbour; unlisted columns keep their places. */
   const move = (index: number, step: -1 | 1) => {
+    const a = layout.indexOf(listed[index]!);
+    const b = layout.indexOf(listed[index + step]!);
     const next = [...layout];
-    const [column] = next.splice(index, 1);
-    next.splice(index + step, 0, column!);
+    [next[a], next[b]] = [next[b]!, next[a]!];
     onChange(next);
   };
   const labels = new Map(columnsFor(view, fields).map((c) => [c.id as string, c.label]));
@@ -682,7 +698,7 @@ function ColumnsDialog({
         <div className="dialog__form">
           <h2>Table columns</h2>
           <ul className="columns-list" aria-label="Columns">
-            {layout.map((column, index) => {
+            {listed.map((column, index) => {
               const name = labels.get(column.id)!;
               return (
                 <li key={column.id} className="columns-list__item">
@@ -716,7 +732,7 @@ function ColumnsDialog({
                         type="button"
                         className="btn btn--quiet btn--icon btn--small"
                         aria-label={`Move ${name} right`}
-                        disabled={index === layout.length - 1}
+                        disabled={index === listed.length - 1}
                         onClick={() => move(index, 1)}
                       >
                         <ArrowDown aria-hidden />

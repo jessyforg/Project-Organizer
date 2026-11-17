@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { coverColors, parseCover, type CoverPreset } from '@shared/covers';
+import { useFeature } from '../../app/features';
 
 /** A preset's two colour tokens, as custom properties the stylesheet mixes (ADR-0019). */
 function presetStyle(preset: CoverPreset): CSSProperties {
@@ -19,7 +20,8 @@ export function CoverSwatch({ preset }: { preset: CoverPreset }) {
  * on it, so text never depends on its colours. An image that cannot be loaded shows nothing.
  */
 export function CoverBanner({ value }: { value: string | null }) {
-  const cover = parseCover(value);
+  const looksOn = useFeature('looks');
+  const cover = looksOn ? parseCover(value) : null;
   const image = useCoverImage(cover?.kind === 'image' ? cover.attachmentId : null);
   if (!cover) return null;
   if (cover.kind === 'preset') {

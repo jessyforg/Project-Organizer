@@ -1,5 +1,6 @@
 import { Image, Smile } from 'lucide-react';
 import { iconLabel } from '@shared/icons';
+import { useFeature } from '../../app/features';
 import { ItemIcon } from './ItemIcon';
 import type { LooksTarget } from './useLooks';
 
@@ -16,6 +17,8 @@ export function LooksRow({
   onIcon: (target: LooksTarget) => void;
   onCover: (target: LooksTarget) => void;
 }) {
+  const looksOn = useFeature('looks');
+  if (!looksOn) return null;
   if (!target.editable && !target.icon) return null;
   const tile = target.icon && <ItemIcon value={target.icon} className="looks-row__icon" />;
   return (
