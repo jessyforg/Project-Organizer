@@ -176,3 +176,30 @@ describe('RecurrenceService', () => {
     await expectAppError(() => p.recurrence.setRepeat(child.id, daily()), 'VALIDATION_FAILED');
   });
 });
+
+describe('the Recurring tasks switch', () => {
+  it('makes nothing while off, and skips the days it was off', async () => {
+    const { p, occurrences } = await repeating();
+    p.recurrence.generate();
+    p.settings.update({ features: { recurrence: false } });
+    p.time.advanceDays(3);
+    expect(p.recurrence.generate()).toBe(0);
+    p.settings.update({ features: {} });
+    // 03-10 and 03-11 were made before; 03-12 and 03-13 were skipped; today's and tomorrow's come.
+    expect(occurrences().map((o) => o.date)).toEqual([
+      '2026-03-10',
+      '2026-03-11',
+      '2026-03-13',
+      '2026-03-14',
+    ]);
+    const skipped = p.db
+      .prepare("SELECT date FROM series_dates WHERE outcome = 'skipped' ORDER BY date")
+      .all() as { date: string }[];
+    expect(skipped.map((s) => s.date)).toEqual(['2026-03-12']);
+  });
+
+  it('counts live series as the data the feature keeps', async () => {
+    const { p } = await repeating();
+    expect(p.features.usage().recurrence).toBe(1);
+  });
+});

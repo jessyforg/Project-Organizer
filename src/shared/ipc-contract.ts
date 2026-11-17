@@ -31,6 +31,7 @@ import type {
   WorkflowStatus,
 } from './domain';
 import type { FeatureUsage } from './features';
+import type { SeriesInfo } from './recurrence';
 import type { IpcChannel } from './ipc-channels';
 import type { TemplateDetails, TemplateSummary } from './templates';
 import * as s from './schemas';
@@ -104,6 +105,10 @@ export const ipcContract = {
   'export:json': s.emptySchema,
   'settings:get': s.emptySchema,
   'features:usage': s.emptySchema,
+  'recurrence:set': s.setRepeatSchema,
+  'recurrence:skip': s.occurrenceSchema,
+  'recurrence:get': s.seriesIdSchema,
+  'recurrence:preview': s.previewRepeatSchema,
   'settings:update': s.updateSettingsSchema,
   'dashboard:get': s.emptySchema,
   'folders:list': s.emptySchema,
@@ -242,6 +247,10 @@ export interface IpcResponses {
   'export:json': SaveResult;
   'settings:get': ProfileSettings;
   'features:usage': FeatureUsage;
+  'recurrence:set': Task;
+  'recurrence:skip': Task;
+  'recurrence:get': SeriesInfo;
+  'recurrence:preview': string[];
   'settings:update': ProfileSettings;
   'dashboard:get': Dashboard;
   'folders:list': Folder[];

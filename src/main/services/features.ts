@@ -15,6 +15,9 @@ export class FeatureUsageService {
       templates: count('SELECT count(*) AS n FROM templates'),
       looks: count('SELECT count(*) AS n FROM favourites'),
       activity: count('SELECT count(*) AS n FROM activity_events'),
+      recurrence: count(
+        'SELECT count(*) AS n FROM task_series WHERE deleted_at IS NULL AND stopped_at IS NULL',
+      ),
     };
   }
 }

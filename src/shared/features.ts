@@ -34,6 +34,12 @@ export const FEATURES = [
     description: 'Target dates with progress',
   },
   {
+    id: 'recurrence',
+    group: 'Planning',
+    label: 'Recurring tasks',
+    description: 'Repeat tasks on a schedule or after completion',
+  },
+  {
     id: 'activity',
     group: 'Tracking',
     label: 'Activity',

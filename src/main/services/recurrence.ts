@@ -7,22 +7,14 @@ import {
   occurrencesBetween,
   recurrenceRuleSchema,
   type RecurrenceRule,
+  type SeriesInfo,
 } from '@shared/recurrence';
+import { addDays } from '../domain/dates';
 import { keyAfter } from '../domain/sort-keys';
 import { AppError } from '../errors';
 import { recordActivity } from './activity';
 import { notFound, nowIso, today, type ServiceContext } from './context';
 import { TASK_SELECT, toTask, type TaskRow } from './rows';
-
-/** One series, as the editor and the calendar need it. */
-export interface SeriesInfo {
-  id: string;
-  rule: RecurrenceRule;
-  title: string;
-  stoppedAt: string | null;
-  /** The next schedule date not yet made, or null (completion mode, stopped, or ended). */
-  nextDate: string | null;
-}
 
 interface SeriesRow {
   id: string;
@@ -50,6 +42,11 @@ function getTask(ctx: ServiceContext, id: string): Task {
     TaskRow | undefined;
   if (!row) throw notFound('Task');
   return toTask(row);
+}
+
+/** The day before a date. */
+function occurrencesYesterday(day: string): string {
+  return addDays(day, -1);
 }
 
 function ledger(ctx: ServiceContext, seriesId: string): Set<string> {
@@ -328,6 +325,45 @@ export class RecurrenceService {
       }
       return made;
     })();
+  }
+
+  /**
+   * The Recurring tasks switch (ADR-0027 rule 3). Switched off, the day is remembered; switched
+   * back on, every schedule date from then until yesterday is recorded as skipped, with no task,
+   * so the time it was off does not come back as a pile of overdue tasks.
+   */
+  onFeatureSwitched(on: boolean, day = today(this.ctx)): void {
+    const { db } = this.ctx;
+    const marker = db
+      .prepare("SELECT value_json FROM settings WHERE key = 'recurrenceOffSince'")
+      .get() as { value_json: string } | undefined;
+    const now = nowIso(this.ctx);
+    if (!on) {
+      if (marker) return;
+      db.prepare(
+        "INSERT INTO settings (key, value_json, updated_at) VALUES ('recurrenceOffSince', ?, ?)",
+      ).run(JSON.stringify(day), now);
+      return;
+    }
+    if (!marker) return;
+    const since = JSON.parse(marker.value_json) as string;
+    const yesterday = occurrencesYesterday(day);
+    db.transaction(() => {
+      if (since <= yesterday) {
+        const skip = db.prepare(
+          "INSERT OR IGNORE INTO series_dates (series_id, date, outcome) VALUES (?, ?, 'skipped')",
+        );
+        for (const series of db.prepare(LIVE_SERIES).all() as SeriesRow[]) {
+          const rule = ruleOf(series);
+          if (rule.mode !== 'schedule') continue;
+          for (const date of occurrencesBetween(rule, since, yesterday, Number.MAX_SAFE_INTEGER)) {
+            skip.run(series.id, date);
+          }
+        }
+      }
+      db.prepare("DELETE FROM settings WHERE key = 'recurrenceOffSince'").run();
+    })();
+    this.generate(day);
   }
 
   /** The category of an occurrence's status, for callers that check closing. */

@@ -27,6 +27,16 @@ export const recurrenceRuleSchema = z
 
 export type RecurrenceRule = z.output<typeof recurrenceRuleSchema>;
 
+/** One series, as the editor and the calendar need it. */
+export interface SeriesInfo {
+  id: string;
+  rule: RecurrenceRule;
+  title: string;
+  stoppedAt: string | null;
+  /** The next schedule date not yet made, or null (completion mode, stopped, or ended). */
+  nextDate: string | null;
+}
+
 /** The most dates any one call lists, so a long-forgotten series cannot freeze the app. */
 export const MAX_DATES = 60;
 /** A safety stop for date loops (about 270 years of daily dates). */

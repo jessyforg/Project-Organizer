@@ -10,7 +10,8 @@ import {
   THEMES,
   type ProfileSettings,
 } from '@shared/domain';
-import { featureSwitchesSchema } from '@shared/features';
+import { featureSwitchesSchema, isFeatureOn } from '@shared/features';
+import { RecurrenceService } from './recurrence';
 import { storedSectionsSchema, taskTablesSchema } from '@shared/schemas';
 import { shortcutOverridesSchema } from '@shared/shortcuts';
 import { nowIso, type ServiceContext } from './context';
@@ -83,6 +84,7 @@ export class SettingsService {
        ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
     );
     const now = nowIso(this.ctx);
+    const recurrenceBefore = isFeatureOn(this.get().features, 'recurrence');
     this.ctx.db.transaction(() => {
       for (const key of Object.keys(patch) as Key[]) {
         const value = patch[key];
@@ -90,6 +92,11 @@ export class SettingsService {
         upsert.run(key, JSON.stringify(SETTINGS[key].schema.parse(value)), now);
       }
     })();
-    return this.get();
+    const after = this.get();
+    const recurrenceAfter = isFeatureOn(after.features, 'recurrence');
+    if (recurrenceAfter !== recurrenceBefore) {
+      new RecurrenceService(this.ctx).onFeatureSwitched(recurrenceAfter);
+    }
+    return after;
   }
 }

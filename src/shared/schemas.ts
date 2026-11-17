@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { APP_LINK_KINDS } from './app-links';
 import { parseCover } from './covers';
 import { featureSwitchesSchema } from './features';
+import { recurrenceRuleSchema } from './recurrence';
 import { ICON_VALUES } from './icons';
 import { shortcutOverridesSchema } from './shortcuts';
 import {
@@ -383,6 +384,17 @@ export const updateSettingsSchema = z.strictObject({
   shortcuts: shortcutOverridesSchema.strict().optional(),
 });
 export const emptySchema = z.strictObject({});
+
+// Recurring tasks (ADR-0028)
+export const setRepeatSchema = z.strictObject({
+  taskId: id,
+  rule: recurrenceRuleSchema.nullable(),
+});
+export const occurrenceSchema = z.strictObject({ taskId: id });
+export const seriesIdSchema = z.strictObject({ seriesId: id });
+export const previewRepeatSchema = z
+  .strictObject({ rule: recurrenceRuleSchema, from: isoDateSchema, to: isoDateSchema })
+  .refine((r) => r.from <= r.to, 'The range must end on or after its start.');
 
 export type SwitcherQuery = z.output<typeof switcherSearchSchema>;
 export type FavouriteTarget = z.output<typeof favouriteTargetSchema>;

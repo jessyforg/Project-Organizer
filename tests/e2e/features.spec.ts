@@ -36,6 +36,7 @@ const SWITCHES = [
   'Notes',
   'Board view',
   'Calendar',
+  'Recurring tasks',
   'Milestones',
   'Activity',
   'Custom fields',

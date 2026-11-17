@@ -15,6 +15,7 @@ import { ProfileRegistry } from './profiles/profile-registry';
 import { ProfileService } from './profiles/profile-service';
 import { createAppProtocolHandler } from './protocol';
 import { createProfileServices, runProfileMaintenance } from './services';
+import { RecurrenceService } from './services/recurrence';
 import { createChannelImpls } from './ipc/channels';
 import { FileTokens } from './ipc/file-tokens';
 import { APP_ORIGIN, APP_SCHEME, contentSecurityPolicy, isTrustedOrigin } from './security';
@@ -23,6 +24,8 @@ import { createMainWindow, hardenAllWebContents, hardenSession } from './window'
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
 const clock = () => new Date();
 const MAINTENANCE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** Recurring tasks are checked every hour, so a new day's occurrences appear (ADR-0028). */
+const RECURRENCE_INTERVAL_MS = 60 * 60 * 1000;
 
 const paths = createAppPaths(
   resolveDataRoot({
@@ -106,6 +109,19 @@ async function start(): Promise<void> {
       logger.error('maintenance.failed', error);
     }
   }, MAINTENANCE_INTERVAL_MS);
+  setInterval(() => {
+    if (service.getActive() === null) return;
+    try {
+      const made = new RecurrenceService({
+        db: service.activeDb(),
+        clock,
+        newId: randomUUID,
+      }).generate();
+      if (made > 0) logger.info('recurrence.generated', { tasks: made });
+    } catch (error) {
+      logger.error('recurrence.failed', error);
+    }
+  }, RECURRENCE_INTERVAL_MS);
 
   const csp = contentSecurityPolicy(devServerUrl);
   hardenSession(session.defaultSession, csp, devServerUrl);

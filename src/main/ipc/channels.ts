@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { occurrencesBetween } from '@shared/recurrence';
 import path from 'node:path';
 import { markdownFileName } from '@shared/markdown-file';
 import type { AppInfo } from '@shared/types';
@@ -136,6 +137,15 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
 
     'settings:get': () => s().settings.get(),
     'features:usage': () => s().features.usage(),
+    // Setting a rule makes the occurrences it needs straight away (ADR-0028).
+    'recurrence:set': (input) => {
+      const task = s().recurrence.setRepeat(input.taskId, input.rule);
+      s().recurrence.generate();
+      return s().tasks.get(task.id);
+    },
+    'recurrence:skip': (input) => s().recurrence.skipOccurrence(input.taskId),
+    'recurrence:get': (input) => s().recurrence.getSeries(input.seriesId),
+    'recurrence:preview': (input) => occurrencesBetween(input.rule, input.from, input.to),
     'settings:update': (patch) => s().settings.update(patch),
     'dashboard:get': () => s().dashboard.get(),
 
