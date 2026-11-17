@@ -262,7 +262,7 @@ function ProjectView({
       ? []
       : [{ label: 'Edit project', icon: Pencil, onSelect: () => setEditing(true) }]),
     { label: 'Edit workflow', icon: Workflow, onSelect: () => setWorkflowOpen(true) },
-    ...(archived
+    ...(archived || !isOn('notes')
       ? []
       : [
           {

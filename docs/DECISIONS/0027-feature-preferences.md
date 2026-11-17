@@ -24,7 +24,7 @@ Release 1.0.0 finishes every remaining later-release item. Katha is a personal p
   - project page sections, tabs, menus, the Board view, and the milestone filter;
   - task details fields, the Fields section, the Activity tab, and "Mentioned in";
   - table columns, groups, and the field filter;
-  - Today's sections, and calendar milestones;
+  - Today's sections, calendar milestones, and activity entries about notes and milestones (still recorded);
   - icons and covers (gated centrally in `ItemIcon`, `CoverBanner`, `LooksRow`, and `useLooks`).
 - **Screens:** a screen whose feature is switched off while it is open (Notes, Calendar) goes to Today through the normal navigation, so the note editor's leave guard saves pending edits first.
 - **Background work:** Activity keeps recording while its screens are hidden. It is a safety net, and gaps would make later version history unreliable.
@@ -45,15 +45,25 @@ Release 1.0.0 finishes every remaining later-release item. Katha is a personal p
 ### Text size and density (L6.13)
 
 - **Text size:** 90%, 100%, 110%, 120%, or 130%. It scales the `--text-*` tokens through `--text-scale` on `<html>`. Icon and emoji sizes do not change.
-- **Compact density:** smaller `--space-2/3/4`, task rows 48 → 38 px, and table rows 40 → 32 px. The table's virtualiser reads the same height from `ROW_HEIGHTS`.
+- **Compact density:** smaller `--space-2/3/4`, task rows 48 → 38 px, and table rows 40 → 32 px.
+- **Larger text:** table rows grow with it, so 130% compact rows are 42 px. The table sets `--table-row-height` from the same number its virtualiser uses, so the two cannot drift.
 - **Checked:** at 130% and compact in a 900×600 window, Today, My tasks (list and table), a project, and Settings do not scroll sideways (end to end), and the axe scan of Today at 130% compact passes.
 
 ### Customisable shortcuts (L6.8)
 
 - **What can be rebound:** the app-wide shortcuts (New task, Command palette, the switcher, Go to Today / My tasks / Projects / Trash, Settings, and the shortcut list).
 - **What stays fixed:** the editor's and menus' keys (Ctrl+S, Ctrl+Shift+F, Shift+F10, Esc).
-- **Rules (`shortcutProblem`):** a shortcut needs Ctrl. Ctrl+Alt is refused, because it types characters (AltGr) on many keyboards. Keys the note editor uses are refused: Ctrl+A/B/C/E/I/V/X/Y/Z/Enter, Ctrl+Shift+Z/S/B/7/8/9, and Ctrl+S. Keys another action uses are refused, naming it.
+- **Rules (`shortcutProblem`):**
+  - A shortcut needs Ctrl.
+  - Ctrl+Alt is refused, because it types characters (AltGr) on many keyboards.
+  - Keys the note editor uses are refused: Ctrl+A/B/C/E/I/V/X/Y/Z/Enter, Ctrl+Shift+Z/S/B/V/7/8/9, and Ctrl+S.
+  - Keys that move through and edit text are refused, with and without Shift: arrows, Home, End, Page Up and Page Down, Backspace, and Delete. So is Ctrl+Esc.
+  - Keys another action uses are refused, naming it.
+  - Digits are named by the physical key (`code`), so Ctrl+Shift+7 is recorded as that and not as "Ctrl+Shift+&".
+- **Keys that are already handled:** a key a field, the editor, or the table has already handled (`defaultPrevented`) never runs an app shortcut.
 - **Recording:** "Change" records the next key press. The app's shortcuts wait while it records, Esc cancels, a refused combination shows why and keeps recording, and an action's own keys end recording without a change. Only bindings that differ from the defaults are stored (`shortcuts`), and "Reset" and "Reset all" remove them.
+- **Note-only shortcuts:** Ctrl+S and Ctrl+Shift+F leave the shortcut list while Notes is off.
+- **Saving changes:** a change in the Features, Today screen, or Shortcuts card shows at once and applies until newer settings arrive, so a second quick change builds on the first.
 - **Hints:** palette shortcut hints, the sidebar's New task tooltip, the search page, and the shortcut list show the current bindings.
 
 ## Consequences

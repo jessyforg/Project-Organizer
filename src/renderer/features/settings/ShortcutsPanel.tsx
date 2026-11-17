@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import {
   normaliseCombo,
   SHORTCUT_ACTIONS,
+  resolveShortcuts,
   shortcutProblem,
   type ShortcutAction,
   type ShortcutOverrides,
 } from '@shared/shortcuts';
 import { useInvalidate, useQuery } from '../../app/data';
-import { useShortcutBindings } from '../../app/features';
+import { useFeatures } from '../../app/features';
 import { FIXED_SHORTCUTS, setRecordingShortcut } from '../../app/shortcuts';
 import { useToast } from '../../app/toasts';
 
@@ -29,16 +30,25 @@ export function Keys({ keys }: { keys: string }) {
 /** Rebind the app's shortcuts (L6.8). Keys the editor and menus use stay fixed. */
 export function ShortcutsPanel() {
   const settings = useQuery('settings', () => window.api.settings.get());
-  const bindings = useShortcutBindings();
   const invalidate = useInvalidate();
   const toast = useToast();
   const [recording, setRecording] = useState<ShortcutAction | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const overrides: ShortcutOverrides = settings.data?.shortcuts ?? {};
+  const isOn = useFeatures();
+  // A change shows at once and applies until newer settings arrive, so a second change made
+  // before the reload builds on the first.
+  const [chosen, setChosen] = useState<{ base: unknown; value: ShortcutOverrides } | null>(null);
+  const pending = chosen && chosen.base === settings.data ? chosen.value : null;
+  const overrides: ShortcutOverrides = pending ?? settings.data?.shortcuts ?? {};
+  const bindings = resolveShortcuts(overrides);
 
   const save = async (next: ShortcutOverrides) => {
+    setChosen({ base: settings.data, value: next });
     const result = await window.api.settings.update({ shortcuts: next });
-    if (!result.ok) toast({ message: result.error.message, tone: 'error' });
+    if (!result.ok) {
+      toast({ message: result.error.message, tone: 'error' });
+      setChosen(null);
+    }
     invalidate();
   };
   /** Stores only bindings that differ from their defaults. */
@@ -144,7 +154,7 @@ export function ShortcutsPanel() {
               </tr>
             );
           })}
-          {FIXED_SHORTCUTS.map((s) => (
+          {FIXED_SHORTCUTS.filter((s) => !s.feature || isOn(s.feature)).map((s) => (
             <tr key={s.keys}>
               <td>{s.description}</td>
               <td>

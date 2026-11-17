@@ -189,3 +189,20 @@ describe('table density (L6.13)', () => {
     expect(compact - standard).toBe(4);
   });
 });
+
+describe('table rows and text size (review fix)', () => {
+  it('makes rows taller with larger text, so nothing is clipped', async () => {
+    const tasks = Array.from({ length: 200 }, (_, i) => makeTask({ title: `Task ${i}` }));
+    installApi({
+      'settings:get': () => ok({ ...SETTINGS_DEFAULTS, density: 'compact', textScale: 130 }),
+      'statuses:listAll': () => ok(STATUSES),
+      'milestones:listAll': () => ok([]),
+      'projects:list': () => ok([makeProject()]),
+    });
+    renderWithApp(<TaskTable view="project" tasks={tasks} label="Tasks" />);
+    await screen.findByRole('grid', { name: 'Tasks' });
+    await act(() => Promise.resolve());
+    // 32 px x 1.3 = 42 px rows: 15 in 600 px, plus the overscan of 10.
+    expect(document.querySelectorAll('.task-table__body .task-table__row')).toHaveLength(25);
+  });
+});

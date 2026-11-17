@@ -8,12 +8,24 @@ import {
 import type { FeatureId } from '@shared/features';
 
 /** Shortcuts that cannot be changed: they belong to the note editor and to menus (R23). */
-export const FIXED_SHORTCUTS = [
-  { keys: 'Ctrl+S', description: 'Save the open note now (notes also save automatically)' },
-  { keys: 'Ctrl+Shift+F', description: 'Focus mode for the open note (Esc leaves it)' },
+export const FIXED_SHORTCUTS: readonly {
+  keys: string;
+  description: string;
+  feature?: FeatureId;
+}[] = [
+  {
+    keys: 'Ctrl+S',
+    description: 'Save the open note now (notes also save automatically)',
+    feature: 'notes',
+  },
+  {
+    keys: 'Ctrl+Shift+F',
+    description: 'Focus mode for the open note (Esc leaves it)',
+    feature: 'notes',
+  },
   { keys: 'Shift+F10', description: 'Open the menu for the selected item' },
   { keys: 'Esc', description: 'Close task details' },
-] as const;
+];
 
 export type ShortcutHandlers = Record<ShortcutAction, () => void> & { closeDetails: () => void };
 
@@ -42,7 +54,8 @@ export function useShortcuts(
       byKeys.set(bindings[action.id], action.id);
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (recording) return;
+      // Keys a field, the editor, or a table has already handled are theirs.
+      if (recording || event.defaultPrevented) return;
       // Let open dialogs handle their own keys (Escape closes them natively).
       if (document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape' && !event.ctrlKey && !event.altKey) {

@@ -57,3 +57,37 @@ describe('shortcutProblem', () => {
     expect(shortcutProblem(bindings, 'palette', 'Ctrl+P')).toBeNull();
   });
 });
+
+describe('real key presses (review fixes)', () => {
+  const bindings = resolveShortcuts({});
+  const real = (key: string, code: string, mods: { shift?: boolean } = {}) =>
+    normaliseCombo({
+      key,
+      code,
+      ctrlKey: true,
+      shiftKey: mods.shift ?? false,
+      altKey: false,
+      metaKey: false,
+    })!;
+
+  it('names digits by their key, not the shifted symbol', () => {
+    expect(real('&', 'Digit7', { shift: true })).toBe('Ctrl+Shift+7');
+    expect(shortcutProblem(bindings, 'palette', real('&', 'Digit7', { shift: true }))).toBe(
+      'Ctrl+Shift+7 is used for editing.',
+    );
+  });
+
+  it('refuses the keys that move through and edit text', () => {
+    for (const key of ['ArrowLeft', 'Home', 'Backspace', 'Delete', 'PageDown']) {
+      expect(shortcutProblem(bindings, 'palette', real(key, key))).toBe(
+        `Ctrl+${key} is used for moving through and editing text.`,
+      );
+    }
+    expect(shortcutProblem(bindings, 'palette', real('ArrowUp', 'ArrowUp', { shift: true }))).toBe(
+      'Ctrl+Shift+ArrowUp is used for moving through and editing text.',
+    );
+    expect(shortcutProblem(bindings, 'palette', real('V', 'KeyV', { shift: true }))).toBe(
+      'Ctrl+Shift+V is used for editing.',
+    );
+  });
+});

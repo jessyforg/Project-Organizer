@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { FeatureSwitches } from '../../src/shared/features';
-import type { ProfileSettings } from '../../src/shared/domain';
+import type { ActivityEvent, ProfileSettings } from '../../src/shared/domain';
 import { useInvalidate } from '../../src/renderer/app/data';
 import { useFeature, useLeaveSwitchedOffScreens } from '../../src/renderer/app/features';
 import { useNavigation, type Route } from '../../src/renderer/app/navigation';
@@ -22,6 +22,7 @@ import { CalendarPage } from '../../src/renderer/features/calendar/CalendarPage'
 import { localToday } from '../../src/renderer/lib/format';
 import { TodayPanel } from '../../src/renderer/features/settings/TodayPanel';
 import { ProfileSetup } from '../../src/renderer/features/profiles/ProfileSetup';
+import { ActivityList } from '../../src/renderer/features/activity/ActivityList';
 import {
   AppProviders,
   installApi,
@@ -605,5 +606,103 @@ describe('first run', () => {
     expect(
       await screen.findByText(/choose which features Katha shows in Settings → Features/),
     ).toBeInTheDocument();
+  });
+});
+
+describe('review fixes', () => {
+  it('the project palette has no "New note in this project" while Notes is off', async () => {
+    const backend = pageApi({ notes: false });
+    function Host({ mode }: { mode: 'actions' | null }) {
+      return (
+        <PaletteRegistryProvider>
+          <ProjectPage projectId="p1" />
+          <PaletteHost
+            mode={mode}
+            setMode={() => undefined}
+            newTask={() => undefined}
+            showShortcuts={() => undefined}
+            theme="light"
+          />
+        </PaletteRegistryProvider>
+      );
+    }
+    const { rerender } = renderWithApp(<Host mode={null} />);
+    await screen.findByRole('heading', { name: 'Tasks' });
+    await waitFor(() => expect(backend.callsTo('settings:get').length).toBeGreaterThan(0));
+    rerender(
+      <AppProviders>
+        <Host mode="actions" />
+      </AppProviders>,
+    );
+    await screen.findAllByRole('option', { name: /Edit workflow/ });
+    expect(screen.queryByRole('option', { name: /New note in this project/ })).toBeNull();
+  });
+
+  it('activity leaves out items of switched-off features', async () => {
+    const event = (id: number, itemKind: 'task' | 'note' | 'milestone', title: string) =>
+      ({
+        id,
+        at: '2026-03-10T09:00:00.000Z',
+        itemKind,
+        itemId: `i${id}`,
+        projectId: 'p1',
+        title,
+        action: 'created',
+        field: null,
+        oldValue: null,
+        newValue: null,
+        live: true,
+      }) as ActivityEvent;
+    installApi({ 'settings:get': switchable({ notes: false, milestones: false }).handler });
+    renderWithApp(
+      <ActivityList
+        queryKey="t"
+        label="Recent activity"
+        showItem
+        load={() =>
+          Promise.resolve(
+            ok([
+              event(1, 'task', 'Design'),
+              event(2, 'note', 'Roadmap'),
+              event(3, 'milestone', 'Launch'),
+            ]),
+          )
+        }
+      />,
+    );
+    expect(await screen.findByText('Design')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Roadmap')).toBeNull());
+    expect(screen.queryByText('Launch')).toBeNull();
+  });
+
+  it('two quick switch changes both save', async () => {
+    let stored: FeatureSwitches = {};
+    let release: (() => void) | null = null;
+    let first = true;
+    const backend = installApi({
+      'settings:get': () => {
+        const answer = ok<ProfileSettings>({ ...SETTINGS_DEFAULTS, features: stored });
+        if (first) {
+          first = false;
+          return answer;
+        }
+        // Later reloads wait, as a slow refetch would.
+        return new Promise((resolve) => {
+          release = () => resolve(answer);
+        });
+      },
+      'settings:update': (patch) => {
+        stored = (patch as { features: FeatureSwitches }).features;
+        return ok({ ...SETTINGS_DEFAULTS, features: stored });
+      },
+    });
+    renderWithApp(<FeaturesPanel />);
+    await userEvent.click(await screen.findByRole('switch', { name: 'Milestones' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Calendar' }));
+    await waitFor(() => expect(backend.callsTo('settings:update')).toHaveLength(2));
+    expect(backend.callsTo('settings:update')[1]).toEqual({
+      features: { milestones: false, calendar: false },
+    });
+    act(() => release?.());
   });
 });

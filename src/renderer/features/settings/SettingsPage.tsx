@@ -18,7 +18,7 @@ import type { ProfileSummary } from '@shared/types';
 import { useInvalidate, useQuery } from '../../app/data';
 import { PageHeader } from '../../components/ui';
 import { applyAppearance } from '../../app/Shell';
-import { useShortcutBindings } from '../../app/features';
+import { useFeatures, useShortcutBindings } from '../../app/features';
 import { FIXED_SHORTCUTS } from '../../app/shortcuts';
 import { SHORTCUT_ACTIONS } from '@shared/shortcuts';
 import { Keys, ShortcutsPanel } from './ShortcutsPanel';
@@ -246,6 +246,7 @@ export function SettingsPage({
 /** Every shortcut with its current keys, for the help dialog (Ctrl+/). */
 export function ShortcutTable() {
   const bindings = useShortcutBindings();
+  const isOn = useFeatures();
   return (
     <table className="shortcut-table">
       <tbody>
@@ -257,7 +258,7 @@ export function ShortcutTable() {
             <td>{a.description}</td>
           </tr>
         ))}
-        {FIXED_SHORTCUTS.map((s) => (
+        {FIXED_SHORTCUTS.filter((s) => !s.feature || isOn(s.feature)).map((s) => (
           <tr key={s.keys}>
             <td>
               <Keys keys={s.keys} />

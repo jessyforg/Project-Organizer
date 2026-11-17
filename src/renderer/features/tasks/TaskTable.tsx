@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   useEffect,
   useId,
   useLayoutEffect,
@@ -133,7 +134,11 @@ export function TaskTable({
     (columnId.startsWith('field:') && !isOn('customFields'));
   const fieldsOn = isOn('customFields');
 
-  const ROW_HEIGHT = ROW_HEIGHTS[settings.data?.density ?? 'standard'];
+  // Rows grow with larger text, so nothing is clipped; the CSS row height is set to match.
+  const ROW_HEIGHT = Math.round(
+    ROW_HEIGHTS[settings.data?.density ?? 'standard'] *
+      Math.max(1, (settings.data?.textScale ?? 100) / 100),
+  );
   const [sort, setSort] = useState<{ column: ColumnId; direction: SortDirection } | null>(null);
   const [groupBy, setGroupBy] = useState<GroupBy>('none');
   /** The field filter (ADR-0023): a field and the value wanted. */
@@ -408,6 +413,7 @@ export function TaskTable({
         aria-rowcount={rows.length + 1}
         aria-colcount={shown.length}
         className="task-table__grid"
+        style={{ '--table-row-height': `${ROW_HEIGHT}px` } as CSSProperties}
       >
         <div role="rowgroup" className="task-table__head">
           <div

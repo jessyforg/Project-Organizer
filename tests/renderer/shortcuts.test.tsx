@@ -74,11 +74,15 @@ describe('customisable shortcuts (L6.8)', () => {
     press('n');
     expect(newTask).not.toHaveBeenCalled();
     expect(await screen.findByText('Ctrl+N is already New task.')).toBeInTheDocument();
+    const loads = backend.callsTo('settings:get').length;
     press('p');
     await waitFor(() =>
       expect(backend.callsTo('settings:update')).toEqual([{ shortcuts: { palette: 'Ctrl+P' } }]),
     );
     await waitFor(() => expect(within(row('Command palette')).getByText('P')).toBeInTheDocument());
+    // The app's bindings take the new keys once the settings have reloaded.
+    await waitFor(() => expect(backend.callsTo('settings:get').length).toBeGreaterThan(loads));
+    await act(() => Promise.resolve());
     press('p');
     expect(palette).toHaveBeenCalledTimes(1);
     press('k');
@@ -130,6 +134,32 @@ describe('customisable shortcuts (L6.8)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Reset shortcut for New task' })).toBeNull(),
     );
+    press('n');
+    expect(newTask).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('shortcut review fixes', () => {
+  it('lists no note-only shortcuts while Notes is off', async () => {
+    savedSettings({ features: { notes: false } });
+    renderWithApp(<ShortcutsPanel />);
+    await screen.findByRole('button', { name: 'Change shortcut for New task' });
+    await waitFor(() => expect(screen.queryByText(/Save the open note/)).toBeNull());
+    expect(screen.queryByText(/Focus mode for the open note/)).toBeNull();
+  });
+
+  it('leaves keys another part of the app has handled', async () => {
+    newTask.mockClear();
+    savedSettings();
+    renderWithApp(
+      <>
+        <Keys />
+        <div data-testid="field" onKeyDown={(e) => e.preventDefault()} tabIndex={0} />
+      </>,
+    );
+    await act(() => Promise.resolve());
+    fireEvent.keyDown(screen.getByTestId('field'), { key: 'n', ctrlKey: true });
+    expect(newTask).not.toHaveBeenCalled();
     press('n');
     expect(newTask).toHaveBeenCalledTimes(1);
   });

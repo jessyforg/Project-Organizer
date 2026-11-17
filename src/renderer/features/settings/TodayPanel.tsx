@@ -33,14 +33,19 @@ export function TodayPanel() {
   const isOn = useFeatures();
   const invalidate = useInvalidate();
   const toast = useToast();
-  const [chosen, setChosen] = useState<DashboardSection[] | null>(null);
-  const sections = chosen ?? normaliseSections(settings.data?.dashboardSections ?? []);
+  // A change shows at once and applies until newer settings arrive, so a second change made
+  // before the reload builds on the first.
+  const [chosen, setChosen] = useState<{ base: unknown; value: DashboardSection[] } | null>(null);
+  const pending = chosen && chosen.base === settings.data ? chosen.value : null;
+  const sections = pending ?? normaliseSections(settings.data?.dashboardSections ?? []);
 
   const save = async (next: DashboardSection[]) => {
-    setChosen(next);
+    setChosen({ base: settings.data, value: next });
     const result = await window.api.settings.update({ dashboardSections: next });
-    if (!result.ok) toast({ message: result.error.message, tone: 'error' });
-    setChosen(null);
+    if (!result.ok) {
+      toast({ message: result.error.message, tone: 'error' });
+      setChosen(null);
+    }
     invalidate();
   };
   const move = (index: number, step: -1 | 1) => {

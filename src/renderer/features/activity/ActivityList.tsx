@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ActivityEvent } from '@shared/domain';
 import type { Result } from '@shared/result';
 import { useQuery } from '../../app/data';
+import { useFeatures } from '../../app/features';
 import { useNavigation } from '../../app/navigation';
 import { ErrorNotice, Loading } from '../../components/ui';
 import { formatTimestamp, localToday } from '../../lib/format';
@@ -35,6 +36,13 @@ export function ActivityList({
   const events = useQuery(`activity:${queryKey}:${limit}`, () => load(limit));
   const today = localToday();
   const { navigate, openTask } = useNavigation();
+  const isOn = useFeatures();
+  // Items of switched-off features are left out; their events are still recorded (ADR-0027).
+  const shown = (events.data ?? []).filter(
+    (e) =>
+      (e.itemKind !== 'note' || isOn('notes')) &&
+      (e.itemKind !== 'milestone' || isOn('milestones')),
+  );
 
   const open = (e: ActivityEvent) => {
     if (e.itemKind === 'task') openTask(e.itemId);
@@ -45,11 +53,11 @@ export function ActivityList({
 
   if (events.error) return <ErrorNotice error={events.error} onRetry={events.reload} />;
   if (!events.data) return <Loading />;
-  if (events.data.length === 0) return <p className="muted small">{empty}</p>;
+  if (shown.length === 0) return <p className="muted small">{empty}</p>;
   return (
     <>
       <ol className="activity-list" aria-label={label}>
-        {events.data.map((e) => (
+        {shown.map((e) => (
           <li key={e.id} className="activity-item">
             {showItem && (
               <span className="activity-item__item">

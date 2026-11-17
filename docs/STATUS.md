@@ -26,10 +26,28 @@ Newest entries first.
 - **Test environment:** Vitest must be run from PowerShell here. Git Bash's `/e/` drive casing loads Vitest twice.
 
 **Verification:**
-- Typecheck, lint, and formatting are clean. 677 of 677 unit and component tests pass (45 new).
-- 34 of 34 end-to-end tests pass, in two consecutive full runs. The two new workflows (30–31) are in `tests/e2e/features.spec.ts`. The new axe scans cover Settings while a shortcut is recorded, Settings with Notes off, and Today at 130% compact, in light and dark.
+- Typecheck, lint, and formatting are clean. 685 of 685 unit and component tests pass (53 new).
+- 34 of 34 end-to-end tests pass, in two consecutive full runs, before and after the review fixes. The two new workflows (30–31) are in `tests/e2e/features.spec.ts`. The new axe scans cover Settings while a shortcut is recorded, Settings with Notes off, and Today at 130% compact, in light and dark.
 - `npm audit --omit=dev`: 0 vulnerabilities.
 - Screenshots reviewed in light and dark: Settings (Features, Today screen, shortcuts while recording), Today, and a project at 130% compact in a 900×600 window.
+
+**Final review (a separate reviewer read the whole branch; verdict "with fixes").** Fixed, each with a test shown to fail first:
+- **Palette:** a project page's palette offered "New note in this project" while Notes was off.
+- **Activity:** lists showed, and linked to, notes and milestones while those features were off. They are now left out, and still recorded.
+- **Shortcut checks:**
+  - Ctrl+Shift+7/8/9 were missed, because the key arrives as a symbol. Digits are now named by the physical key.
+  - The keys that move through and edit text (arrows, Home and End, Page Up and Page Down, Backspace, Delete, and Ctrl+Shift+V) could be taken.
+  - Keys that a field, the editor, or the table had already handled still ran app shortcuts.
+- **Quick changes:** two quick changes in the Features, Today screen, or Shortcuts card could lose the first one.
+- **Shortcut list:** the note-only shortcuts stayed in the list while Notes was off.
+- **Table rows:** they did not grow with larger text, so 130% compact text could be clipped.
+
+**Deferred minors from the review:**
+- Stored shortcut overrides are not re-checked for conflicts on read; they are only written through the checked panel.
+- Sorting by a switched-off column is kept.
+- Today shows no hint when every section is hidden.
+- The CSS columns on Today can rebalance when a section grows.
+- "Kept while off" for Favourites, icons, and covers counts favourites only.
 
 **Not done in this stage:** the installer is not rebuilt (that comes at the mid-point, after stage 5).
 
