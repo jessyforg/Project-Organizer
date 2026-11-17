@@ -82,6 +82,24 @@ async function seed(page: Page) {
       dueDate: day(3),
     });
     await api.tasks.create({ title: 'Call the bank', priority: 'low' });
+    // A repeating task, so the calendar shows upcoming occurrences (ADR-0028).
+    const plants = await api.tasks.create({
+      title: 'Water plants',
+      projectId: project.data.id,
+      dueDate: day(0),
+    });
+    if (plants.ok) {
+      await api.recurrence.set({
+        taskId: plants.data.id,
+        rule: {
+          frequency: 'weekly',
+          interval: 1,
+          weekdays: [1, 4],
+          mode: 'schedule',
+          start: day(0),
+        },
+      });
+    }
     if (late.ok) await api.tasks.create({ title: 'Reproduce', parentTaskId: late.data.id });
     const noteFolder = await api.noteFolders.create({ name: 'Plans' });
     await api.notes.create({
@@ -140,6 +158,16 @@ for (const theme of ['light', 'dark'] as const) {
       .click();
     await expect(page.getByRole('complementary', { name: 'Task details' })).toBeVisible();
     await expectNoViolations(page, 'Project with task details');
+    // The Repeat dialog, weekly with its weekday buttons and preview (ADR-0028).
+    await page
+      .getByRole('complementary', { name: 'Task details' })
+      .getByRole('button', { name: 'Repeat: Does not repeat' })
+      .click();
+    const repeat = page.getByRole('dialog', { name: 'Repeat' });
+    await repeat.getByLabel('Frequency').selectOption('weekly');
+    await expect(repeat.getByRole('listitem')).toHaveCount(5);
+    await expectNoViolations(page, 'Repeat dialog');
+    await repeat.getByRole('button', { name: 'Cancel' }).click();
 
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Board' }).click();
@@ -151,7 +179,8 @@ for (const theme of ['light', 'dark'] as const) {
 
     await nav.getByRole('button', { name: 'Calendar' }).click();
     await expect(page.getByRole('button', { name: /Write copy/ })).toBeVisible();
-    await expectNoViolations(page, 'Calendar (month)');
+    await expect(page.getByRole('button', { name: /Water plants, repeats/ }).first()).toBeVisible();
+    await expectNoViolations(page, 'Calendar (month, with upcoming repeats)');
     await page.getByRole('button', { name: 'Week' }).click();
     await expectNoViolations(page, 'Calendar (week)');
     await page.getByRole('button', { name: 'Show overdue tasks' }).click();

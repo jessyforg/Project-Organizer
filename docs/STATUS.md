@@ -2,6 +2,48 @@
 
 Newest entries first.
 
+## 2026-11-17 — Release 1.0.0, stage 2: recurring tasks (schema v12)
+
+**Approval:** the product owner asked for the stages to continue while they were away ("go ahead, just do what you recommend … I'm going to review everything after I get back"). The plan is in `docs/superpowers/plans/2026-11-17-stage-2-recurring-tasks.md`, and decisions are in [ADR-0028](DECISIONS/0028-recurring-tasks.md).
+
+**What was built:**
+- **Repeat rules** (`src/shared/recurrence.ts`):
+  - daily, weekly on chosen weekdays, monthly, and yearly, at any interval;
+  - on a schedule, or after completion;
+  - an optional end date;
+  - month ends and 29 February handled.
+- **Schema v12:**
+  - `task_series`, and the `series_dates` ledger of every date already handled;
+  - three task columns;
+  - two project progress rule columns.
+
+  A committed `profile-v11.db` fixture has an upgrade test, and both new tables are in backups and the JSON export.
+- **`RecurrenceService`:** generation that never makes a date twice, running on profile open, every hour, and after a rule is set. It catches up at most 60 per series per run, skips one occurrence at a time, and stops.
+- **Completion mode:** it makes the next occurrence inside the update that closes the current one.
+- **Recurring tasks switch:** while it is off, nothing new is made; the days it was off are recorded as skipped when it is switched back on.
+- **Per-project progress rules** for cancelled tasks and skipped occurrences (L6.11).
+- **Interface:**
+  - the Repeat field and dialog, with the next five dates;
+  - "Skip this occurrence";
+  - repeat marks on rows and board cards;
+  - upcoming occurrences on the calendar's month and week views.
+
+**Found during the work:**
+- **Export:** the JSON export orders rows by `rowid`, so the ledger cannot be a `WITHOUT ROWID` table.
+- **Workflow 32:** the first version used Playwright's `check()` on a list that re-sorts after completing. That clicked a second task, so the test now clicks once.
+
+**Verification:**
+- Typecheck, lint, and formatting are clean. 725 of 725 unit and component tests pass (40 new).
+- 35 of 35 end-to-end tests pass, in two consecutive full runs, including workflow 32. The new axe scans cover the Repeat dialog and the calendar with upcoming repeats, in light and dark.
+- Screenshots reviewed in light and dark: task details with a repeat, the Repeat dialog, and the calendar.
+
+**Not done in this stage:**
+- Templates do not carry repeat rules.
+- Occurrences made by the hourly timer show in the window on its next refresh.
+- The installer is not rebuilt; that comes at the mid-point, after stage 5.
+
+**Next step:** stage 3, reminders, notifications, and the tray.
+
 ## 2026-11-17 — Release 1.0.0, stage 1: feature preferences and personalisation
 
 **Approval:** the product owner said "merge and push" for 0.9.0, which was squash-merged and pushed as `d459533`. They then asked for everything left in one release, plus feature preferences, as a portfolio project. They approved the design (approach A: one release in ten stages, preferences first; reminders keep running in the tray) and the stage 1 plan, built natively. The branch is `feature/complete-1.0`. The design is in `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`, and decisions are in [ADR-0027](DECISIONS/0027-feature-preferences.md).

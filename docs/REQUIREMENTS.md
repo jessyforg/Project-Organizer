@@ -79,10 +79,10 @@ Priority for the next feature work (product owner, 2026-10-20): Notes (L1.5), th
 | L2.5 | Enable/disable protection after authentication and confirmation | Must (for L2) | L2.2 | Conversion is atomic and verified | Data loss |
 | L2.6 | Protected backups preserve protection; profile or separate backup password; password change does not invalidate older backups | Must (for L2) | R19, L2.2 | — | Security |
 | **L3 — time-based features** |||||
-| L3.1 | Recurring tasks: daily, weekly, monthly, custom; original-schedule recurrence | Should | R08 | Occurrences generated once per series and scheduled time, across restarts and offline periods | Duplication |
-| L3.2 | Per-occurrence status, deadline, history; skip or reschedule a single occurrence; missed occurrences stay overdue | Should | L3.1 | — | Correctness |
-| L3.3 | Completion-based recurrence option | Could | L3.1 | — | Low |
-| L3.4 | Calendar day/week/month showing deadlines, milestones, occurrences, overdue tasks; navigate to task | Should | R08 | Deadline change moves entry immediately. Implemented 2026-10-20 (unreleased) for deadlines and overdue tasks; milestones appear on their target dates since 0.9.0 ([ADR-0020](DECISIONS/0020-milestones.md)); occurrences (L3.1) will appear once they exist ([ADR-0010](DECISIONS/0010-kanban-and-calendar.md)) | Low |
+| L3.1 | Recurring tasks: daily, weekly, monthly, custom; original-schedule recurrence | Should | R08 | Occurrences generated once per series and scheduled time, across restarts and offline periods. Implemented in 1.0.0 stage 2 ([ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Duplication |
+| L3.2 | Per-occurrence status, deadline, history; skip or reschedule a single occurrence; missed occurrences stay overdue | Should | L3.1 | Implemented in 1.0.0 stage 2 ([ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Correctness |
+| L3.3 | Completion-based recurrence option | Could | L3.1 | Implemented in 1.0.0 stage 2 ([ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Low |
+| L3.4 | Calendar day/week/month showing deadlines, milestones, occurrences, overdue tasks; navigate to task | Should | R08 | Deadline change moves entry immediately. Implemented 2026-10-20 (unreleased) for deadlines and overdue tasks; milestones appear on their target dates since 0.9.0 ([ADR-0020](DECISIONS/0020-milestones.md)); upcoming occurrences appear in the month and week views since 1.0.0 stage 2 ([ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Low |
 | L3.5 | Reminders: pre-deadline, recurring, optional overdue; recalculated on deadline change; no duplicates; DST- and time-zone-aware | Should | L3.4 | Never claims delivery that cannot be confirmed | Correctness |
 | L3.6 | Windows desktop notifications with permission handling; in-app notification centre with read/unread, priorities, preferences | Should | L3.5 | — | Low |
 | **L4 — organisation** |||||
@@ -108,7 +108,7 @@ Priority for the next feature work (product owner, 2026-10-20): Notes (L1.5), th
 | L6.8 | Customisable shortcuts with conflict detection and reset | Could | R23 | Implemented in 1.0.0 stage 1 ([ADR-0027](DECISIONS/0027-feature-preferences.md)) | Low |
 | L6.9 | Custom task weights and authorised manual progress overrides | Could | R13 | Override clearly labelled; no double-counting | Correctness |
 | L6.10 | Approval workflow: Completed vs Approved; per-project rules for progress counting and reopen clearing approval; approval history preserved | Could | R09, L5.1 | — | Correctness |
-| L6.11 | Per-project rules for cancelled tasks and skipped occurrences in progress | Could | R13, L3.2 | — | Correctness |
+| L6.11 | Per-project rules for cancelled tasks and skipped occurrences in progress | Could | R13, L3.2 | Implemented in 1.0.0 stage 2 (Edit project → Progress; [ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Correctness |
 | L6.12 | Rich-text documents alongside Markdown, per-document format preserved through export/backup | Could | L1.5 | — | XSS |
 | L6.13 | Adjustable text size; standard/compact density | Could | R22 | Implemented in 1.0.0 stage 1 (90–130%, compact; [ADR-0027](DECISIONS/0027-feature-preferences.md)) | Low |
 | L6.14 | Configurable automatic backup schedule and retention | Could | R20 | — | Low |

@@ -264,6 +264,13 @@ Only top-level tasks move between projects; their subtasks (including trashed on
 - Full-text search: FTS5 tables `tasks_fts` (title, description), `projects_fts` (name, description), and `notes_fts` (title, body) with the `unicode61 remove_diacritics 2` tokenizer, so "cafe" finds "Café". Each keeps its own copy keyed by ID rather than rowid, so it stays correct even if SQLite renumbers rowids; triggers keep it in sync. User input is converted to quoted prefix terms, so search text is never interpreted as query syntax.
 - Measured in Phase 3 with 6,250 tasks: list, filter, and search queries 3–38 ms; progress for 20 projects 21 ms.
 
+**task_series** and **series_dates** (schema v12, [ADR-0028](DECISIONS/0028-recurring-tasks.md))
+
+- **task_series:** one row per repeating task. `rule_json` is checked by `recurrenceRuleSchema` (`src/shared/recurrence.ts`). It also holds the copy each occurrence starts from (title, description, priority, `tag_ids_json`, and `milestone_id`), plus `stopped_at`. It goes to the trash with its project.
+- **series_dates:** every date already handled for a series, `generated` or `skipped`, with the primary key (series, date). Generation skips any date found here, so it never makes a date twice.
+- **Task columns:** `tasks.series_id`, `tasks.occurrence_date` (unique together while set), and `tasks.skipped_at`. A trigger refuses a series on a subtask.
+- **Project columns:** `projects.progress_cancelled` and `projects.progress_skipped` ('exclude' | 'done', L6.11).
+
 ## 4. Invariants
 
 These must always hold and each has an automated test.
@@ -291,7 +298,7 @@ Applies to a project (and to a parent task for its own display).
 
 1. Consider live (not trashed) tasks of the project.
 2. A **leaf** is a task with no live subtasks. Parents are never counted; their subtasks are.
-3. Exclude leaves whose status category is `cancelled`.
+3. Exclude leaves whose status category is `cancelled`, unless the project counts them as done (`progress_cancelled`); skipped occurrences follow `progress_skipped` instead (L6.11, ADR-0028).
 4. Progress = (leaves in a `done` category) ÷ (remaining leaves).
 5. If the denominator is 0, progress is **undefined** and displayed as "—", not 0% or 100%.
 6. A parent task's own status does not affect progress. When all its subtasks are done, the UI suggests completing the parent.

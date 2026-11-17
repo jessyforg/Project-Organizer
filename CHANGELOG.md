@@ -4,6 +4,20 @@
 
 Built in stages on `feature/complete-1.0` (design: `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`).
 
+### Stage 2: recurring tasks
+
+- **Repeat a task** daily, weekly (on chosen weekdays), monthly, or yearly, every so many days, weeks, months, or years.
+  - Repeat on a schedule, or a set time after you complete it; stop on a date, or never ([ADR-0028](docs/DECISIONS/0028-recurring-tasks.md)).
+  - The Repeat dialog shows the next five dates and the rule in words.
+- **Each occurrence is a real task** with its own status, due date, and history.
+  - Missed ones stay overdue, even when Katha was closed.
+  - A date is never made twice, even after a restart, or after an occurrence was deleted for good.
+- **One occurrence at a time:** skip it ("Skipped") or move its due date. "Stop repeating" keeps the occurrences already made.
+- **Calendar:** upcoming occurrences show in the month and week views.
+- **Progress rules per project:** count cancelled tasks, and skipped occurrences, as done or leave them out (Edit project → Progress).
+- **Recurring tasks** is a feature you can switch off. While it is off nothing new is made, and the days it was off are skipped, not piled up as overdue.
+- Profile data schema version 12. Existing profiles upgrade automatically after a verified snapshot.
+
 ### Stage 1: feature preferences and personalisation
 
 - **Choose your features:** Settings → Features switches Notes, Board view, Calendar, Milestones, Activity, Custom fields, Templates, and Favourites, icons, and covers on and off for each profile ([ADR-0027](docs/DECISIONS/0027-feature-preferences.md)).
