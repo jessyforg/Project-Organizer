@@ -1,0 +1,15 @@
+---
+// One home-page section: the same spacing and h2 style everywhere, so the page keeps a steady rhythm.
+interface Props {
+  id?: string;
+  title: string;
+  intro?: string;
+}
+const { id, title, intro } = Astro.props;
+---
+
+<section id={id} class="scroll-mt-4 py-12 sm:py-16">
+  <h2 class="text-3xl font-bold">{title}</h2>
+  {intro && <p class="text-muted mt-3 max-w-prose text-lg">{intro}</p>}
+  <div class="mt-8"><slot /></div>
+</section>

@@ -1,0 +1,48 @@
+---
+// An app screenshot in a simple window frame. Images are converted to webp at build time; with a dark version, the browser picks by colour scheme.
+import { getImage } from 'astro:assets';
+
+interface Props {
+  light: ImageMetadata;
+  dark?: ImageMetadata;
+  alt: string;
+  eager?: boolean;
+}
+const { light, dark, alt, eager = false } = Astro.props;
+
+// Several widths let phones download a small file while desktops get a sharp one.
+const WIDTHS = [480, 800, 1200];
+const sizes = '(min-width: 1152px) 1100px, 100vw';
+
+async function build(src: ImageMetadata) {
+  const variants = await Promise.all(WIDTHS.map((width) => getImage({ src, width, format: 'webp' })));
+  const srcset = variants.map((v, i) => `${v.src} ${WIDTHS[i]}w`).join(', ');
+  return { srcset, fallback: variants[variants.length - 1] };
+}
+const lightSet = await build(light);
+const darkSet = dark ? await build(dark) : null;
+---
+
+<div class="bg-sheet overflow-hidden rounded-2xl border border-black/10 shadow-sm dark:border-white/10">
+  <!-- Three dots, only decoration, to read as a window. aria-hidden keeps them out of screen readers. -->
+  <div class="flex gap-1.5 border-b border-black/10 px-4 py-2.5 dark:border-white/10" aria-hidden="true">
+    <span class="bg-muted/40 size-2.5 rounded-full"></span>
+    <span class="bg-muted/40 size-2.5 rounded-full"></span>
+    <span class="bg-muted/40 size-2.5 rounded-full"></span>
+  </div>
+  <picture>
+    {darkSet && <source media="(prefers-color-scheme: dark)" srcset={darkSet.srcset} sizes={sizes} type="image/webp" />}
+    <img
+      src={lightSet.fallback.src}
+      srcset={lightSet.srcset}
+      sizes={sizes}
+      width={light.width}
+      height={light.height}
+      alt={alt}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding={eager ? 'sync' : 'async'}
+      class="block h-auto w-full"
+    />
+  </picture>
+</div>
