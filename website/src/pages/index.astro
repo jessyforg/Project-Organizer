@@ -1,51 +1,46 @@
 ---
-// Home page: what Katha is, its features, how to start, and who made it. Every claim comes from the README and CHANGELOG.
+/*
+  Home page. Each section fills one screen (the features fill two), so every screen shows one idea:
+    1. hero: what Katha is, the download button, and the app's Today screen (live HTML)
+    2. tour: real screenshots of four views, as tabs
+    3. features: five cards, each with a small piece of the interface (two screens)
+    4. local: where the data lives, with four facts that roll into place (the page's one "moment")
+    5. start: three steps from download to the first task
+    6. built: the developer and the tools Katha is made with
+    then the footer, which closes the page with the download button and the name set large.
+  Every claim comes from the README and CHANGELOG.
+*/
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DownloadButton from '../components/DownloadButton.astro';
-import Screenshot from '../components/Screenshot.astro';
-import Section from '../components/Section.astro';
-import FeatureCard from '../components/FeatureCard.astro';
+import AppWindow from '../components/home/AppWindow.astro';
+import Tour from '../components/home/Tour.astro';
+import FeatureBento from '../components/home/FeatureBento.astro';
+import LocalData from '../components/home/LocalData.astro';
 import { SITE, DEVELOPER_LINKS } from '../site';
 import { fetchLatestRelease } from '../lib/release';
-
-import todayLight from '../assets/screenshots/01-today-light.png';
-import todayDark from '../assets/screenshots/06-today-dark.png';
-import taskDetails from '../assets/screenshots/04-task-details-light.png';
-import note from '../assets/screenshots/05-note-light.png';
-import board from '../assets/screenshots/07-board-dark.png';
-import calendar from '../assets/screenshots/08-calendar-dark.png';
-import palette from '../assets/screenshots/09-command-palette-dark.png';
 
 // The release is fetched at build time; with none, the button shows "Coming soon".
 const release = await fetchLatestRelease(SITE.repo);
 
-const features = [
-  { title: 'Projects and tasks', text: 'Projects with folders, tags and progress, and tasks with subtasks, priorities, dates and dependencies.' },
-  { title: 'Notes', text: 'Markdown notes in projects and folders, edited visually or as Markdown, with tags and search.' },
-  { title: 'Board and calendar', text: 'A Kanban board for each project, and a calendar of due dates by month, week or day.' },
-  { title: 'Reminders and notifications', text: 'Reminders on tasks with a due date, Windows notifications, and a tray icon so they arrive when the window is closed.' },
-  { title: 'Backups and trash', text: 'Deleted tasks and projects stay in the trash for 30 days, and backups can be encrypted with a password.' },
-  { title: 'Themes, shortcuts and command palette', text: 'Light and dark themes, keyboard shortcuts for common actions, and a command palette to jump anywhere.' },
-];
-
 const steps = [
-  'Download and install Katha. It installs for your user and needs no administrator rights.',
-  'Create a profile. Each profile is a separate file on your computer.',
-  'Organise your projects, tasks and notes.',
-];
-
-const shots = [
-  { src: board, alt: 'The Kanban board of a project, with tasks in columns.', caption: 'Board: drag tasks between columns.' },
-  { src: calendar, alt: 'The calendar showing tasks on their due dates.', caption: 'Calendar: see due dates by month, week or day.' },
-  { src: note, alt: 'A Markdown note open in the visual editor.', caption: 'Notes: write visually or in Markdown.' },
-  { src: taskDetails, alt: 'The task details panel beside a task list.', caption: 'Task details: dates, subtasks and reminders in one panel.' },
-  { src: palette, alt: 'The command palette open over a project.', caption: 'Command palette: jump to anything from the keyboard.' },
+  {
+    title: 'Install',
+    text: 'Run the installer. It installs for your Windows user and needs no administrator rights.',
+  },
+  {
+    title: 'Create a profile',
+    text: 'A profile is one file on your PC. Keep work and home apart, each with its own projects.',
+  },
+  {
+    title: 'Add your first project',
+    text: 'Start empty or from one of three templates, then add tasks, dates and notes.',
+  },
 ];
 
 const stack = [
-  { name: 'Electron', why: 'Lets one person build and maintain the whole Windows app in JavaScript.' },
+  { name: 'Electron', why: 'One person can build and maintain the whole Windows app in JavaScript.' },
   { name: 'React and TypeScript', why: 'One language across every layer, with types to catch mistakes early.' },
-  { name: 'SQLite (better-sqlite3-multiple-ciphers)', why: 'A reliable local database in one file per profile, with encryption for backups.' },
+  { name: 'SQLite', why: 'A reliable local database: one file per profile, encrypted backups.' },
   { name: 'TipTap', why: 'A proven editor for notes, instead of a hand-written one.' },
   { name: 'Zod', why: 'Checks data at the boundary between the window and the database.' },
   { name: 'Vitest and Playwright', why: 'Automated tests, from small units up to the running app.' },
@@ -55,77 +50,150 @@ const stack = [
 <BaseLayout
   title="Free project organiser for Windows"
   description="Katha is a free project organiser for Windows. No account, no subscription, and it works offline."
-  wide
+  home
 >
-  <section class="py-8 text-center sm:py-12">
-    <h1 class="mx-auto max-w-3xl text-4xl font-bold sm:text-5xl">Your projects, tasks, and notes, on your computer.</h1>
-    <p class="text-muted mx-auto mt-4 max-w-2xl text-lg sm:text-xl">
-      Katha is a free project organiser for Windows. No account, no subscription, and it works offline.
-    </p>
-    <div class="mt-8 flex flex-wrap items-start justify-center gap-4">
-      <DownloadButton release={release} size="lg" />
-      <a href="/docs" class="border-ink/30 text-ink rounded-full border px-8 py-4 text-lg font-bold no-underline hover:border-current">
-        Read the docs
-      </a>
+  <!-- 1. Hero: centred words, then the app window in a soft blue frame that fades into the page. -->
+  <section data-enter class="hero relative flex h-svh flex-col max-sm:h-lvh overflow-hidden pt-[calc(var(--nav)+48px)] max-sm:pt-[calc(var(--nav)+40px)]">
+    <div class="wrap flex min-h-0 flex-1 flex-col pb-6">
+    <div class="flex flex-col items-center text-center">
+      <p class="pill" data-rise style="--i: 0">
+        <span class="bg-amber size-2 rounded-full"></span>
+        Version {release?.version ?? '1.0'} is out
+      </p>
+      <h1 class="mt-5 max-w-[16ch] text-[clamp(40px,4.4vw+8px,72px)] leading-[1.02] tracking-[-0.045em]" data-rise style="--i: 1">
+        Your projects, kept on <span class="text-accent">your own PC</span>
+      </h1>
+      <p class="text-muted mt-5 max-w-[52ch] text-[clamp(17px,0.6vw+12px,20px)] leading-[1.5]" data-rise style="--i: 2">
+        Katha is a free project organiser for Windows: tasks, notes, a board and reminders. No account, and it works offline.
+      </p>
+      <div class="mt-7 flex flex-wrap items-start justify-center gap-3 max-sm:w-full max-sm:flex-col max-sm:items-stretch" data-rise style="--i: 3">
+        <DownloadButton release={release} meta={false} />
+        <a href="/docs" class="btn btn--secondary">Read the docs</a>
+      </div>
     </div>
-    <div class="mt-10 text-left">
-      <Screenshot light={todayLight} dark={todayDark} alt="Katha's Today dashboard, listing tasks due today across projects." eager />
+    <!-- The frame takes what the words leave of the screen; its last 18% fades into the page. -->
+    <div class="relative mt-8 min-h-0 flex-1">
+      <div class="hero-frame h-full overflow-hidden rounded-t-[32px] px-4 pt-4 sm:px-10 sm:pt-10" data-rise style="--i: 4">
+        <AppWindow />
+      </div>
+    </div>
     </div>
   </section>
 
-  <Section id="problem" title="Your plans stay with you">
-    <p class="max-w-prose text-lg">
-      Most project tools live in the cloud. They want an account and a subscription, and they keep your plans on someone
-      else's server. Katha keeps everything in a file on your own PC.
-    </p>
-  </Section>
+  <Tour />
+  <FeatureBento />
+  <LocalData />
 
-  <Section id="features" title="What you can do">
-    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {features.map((f) => <FeatureCard title={f.title}>{f.text}</FeatureCard>)}
-    </ul>
-  </Section>
-
-  <Section title="How it works">
-    <ol class="max-w-prose list-decimal space-y-3 pl-6 text-lg">
-      {steps.map((s) => <li>{s}</li>)}
-    </ol>
-  </Section>
-
-  <Section title="A look inside">
-    <div class="grid gap-8 md:grid-cols-2">
-      {
-        shots.map((s) => (
-          <figure>
-            <Screenshot light={s.src} alt={s.alt} sizes="(min-width: 768px) 50vw, 100vw" />
-            <figcaption class="text-muted mt-3">{s.caption}</figcaption>
-          </figure>
-        ))
-      }
+  <!-- 5. Start: three steps, each a card with its number set large. -->
+  <section id="start" class="screen start">
+    <div class="wrap flex h-full flex-col gap-12 max-lg:gap-8">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <h2 class="h2">Start in three steps. <span class="muted">No sign-up, no admin rights.</span></h2>
+        <a href="/docs/getting-started" class="link inline-flex min-h-11 items-center">Read the getting started guide</a>
+      </div>
+      <ol class="grid flex-1 gap-6 lg:grid-cols-3">
+        {
+          steps.map((s, i) => (
+            <li class="card flex flex-col overflow-hidden max-sm:pb-6">
+              <div class="flex items-baseline gap-4 p-6 pb-0 sm:p-8 sm:pb-0">
+                <span class="text-accent text-[56px] leading-none font-medium tracking-[-0.05em]" aria-hidden="true">{i + 1}</span>
+                <div>
+                  <h3 class="text-[22px]">{s.title}</h3>
+                  <p class="text-muted mt-2">{s.text}</p>
+                </div>
+              </div>
+              {/* A small piece of the interface for each step. */}
+              <div class="bg-surface mt-6 flex flex-1 flex-col px-6 pt-6 text-[14px] max-sm:hidden sm:px-8" aria-hidden="true">
+                <div class="bg-sheet border-line flex-1 rounded-t-xl border border-b-0 p-5 pb-8">
+                  {i === 0 && (
+                    <>
+                      <p class="font-medium">Katha Setup</p>
+                      <p class="text-muted mt-1">Choose who can use Katha</p>
+                      <p class="mt-4 flex items-center gap-2.5"><span class="border-accent grid size-4 place-items-center rounded-full border-2"><span class="bg-accent size-2 rounded-full" /></span>Only for me</p>
+                      <p class="text-muted mt-2 flex items-center gap-2.5"><span class="border-line size-4 rounded-full border-2" />Anyone who uses this computer</p>
+                      <p class="mt-5 flex justify-end gap-2"><span class="border-line rounded-full border px-4 py-1.5">Cancel</span><span class="bg-ink text-canvas rounded-full px-4 py-1.5">Install</span></p>
+                    </>
+                  )}
+                  {i === 1 && (
+                    <>
+                      <p class="font-medium">Create a profile</p>
+                      <p class="text-muted mt-3 text-[13px]">Name</p>
+                      <p class="border-accent mt-1 rounded-lg border-2 px-3 py-2">Personal<span class="bg-accent ml-0.5 inline-block h-4 w-0.5 align-middle" /></p>
+                      <p class="text-muted mt-3">Profiles on this PC</p>
+                      <p class="mt-1 flex items-center gap-2"><span class="bg-tint text-accent grid size-6 place-items-center rounded-full text-[12px]">W</span>Work</p>
+                      <p class="mt-5 flex justify-end"><span class="bg-ink text-canvas rounded-full px-4 py-1.5">Create profile</span></p>
+                    </>
+                  )}
+                  {i === 2 && (
+                    <>
+                      <p class="font-medium">New from template</p>
+                      <div class="mt-3 space-y-2">
+                        {['Software development', 'Personal productivity', 'Study and learning'].map((t, n) => (
+                          <p class:list={['rounded-lg border px-3 py-2', n === 0 ? 'border-accent bg-tint text-accent' : 'border-line']}>{t}</p>
+                        ))}
+                      </div>
+                      <p class="mt-5 flex justify-end"><span class="bg-ink text-canvas rounded-full px-4 py-1.5">Create project</span></p>
+                    </>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
     </div>
-  </Section>
+  </section>
 
-  <Section title="Built with" intro="Choices that keep Katha small, local and maintainable by one person.">
-    <ul class="grid gap-4 sm:grid-cols-2">
-      {
-        stack.map((t) => (
-          <li class="bg-sheet rounded-3xl p-5">
-            <h3 class="font-bold">{t.name}</h3>
-            <p class="text-muted mt-1">{t.why}</p>
-          </li>
-        ))
-      }
-    </ul>
-    <p class="mt-6"><a href={SITE.repoUrl}>Read the source on GitHub</a></p>
-  </Section>
-
-  <Section title="About the developer">
-    <div class="bg-sheet rounded-3xl p-6 sm:p-8">
-      <p class="text-xl font-bold">Jester Perez</p>
-      <p class="mt-2 max-w-prose">IT graduate who designed and built Katha, from the database to the installer.</p>
-      <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-        {DEVELOPER_LINKS.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+  <!-- 6. Built: the developer on the left, the tools as rows on the right. -->
+  <section id="built" class="screen">
+    <div class="wrap grid h-full content-start gap-12 max-lg:gap-8 lg:grid-cols-12 lg:gap-6">
+      <div class="min-w-0 lg:col-span-5">
+        <h2 class="h2">Built by one developer, in the open. <span class="muted">Every line is on GitHub.</span></h2>
+        <div class="card mt-10 flex items-center gap-5 p-6 max-lg:mt-6">
+          <span class="bg-ink text-canvas grid size-16 shrink-0 place-items-center rounded-full text-xl font-medium" aria-hidden="true">JP</span>
+          <div>
+            <p class="text-[20px] font-medium">Jester Perez</p>
+            <p class="text-muted">IT graduate who designed and built Katha, from the database to the installer.</p>
+            <p class="mt-1 flex flex-wrap gap-x-5">
+              {DEVELOPER_LINKS.map((l) => <a href={l.href} class="link inline-flex min-h-11 items-center">{l.label}</a>)}
+              <a href={SITE.repoUrl} class="link inline-flex min-h-11 items-center">Source code</a>
+            </p>
+          </div>
+        </div>
+        <a href={`${SITE.repoUrl}/tree/main/docs/DECISIONS`} class="card mt-6 flex items-center justify-between gap-6 p-6 no-underline">
+          <span>
+            <span class="text-ink block text-[20px] font-medium">31 decision records</span>
+            <span class="text-muted block">Why each choice was made, from the framework to the backup format.</span>
+          </span>
+          <span class="text-ink text-[24px]" aria-hidden="true">→</span>
+        </a>
+      </div>
+      <ul class="card px-6 py-2 sm:px-8 lg:col-span-7 lg:col-start-6">
+        {
+          stack.map((t) => (
+            <li class="border-line grid gap-1 border-b py-5 last:border-0 sm:grid-cols-[200px_1fr] sm:gap-6">
+              <span class="text-[18px] font-medium">{t.name}</span>
+              <span class="text-muted">{t.why}</span>
+            </li>
+          ))
+        }
       </ul>
     </div>
-  </Section>
+  </section>
 </BaseLayout>
+
+<style>
+  /* On tablets the three step cards stack, so the section takes two screens there. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .start {
+      --h: 2;
+    }
+  }
+  /* The soft blue frame behind the hero window: a glow from the top, fading out at the bottom. */
+  .hero-frame {
+    background:
+      radial-gradient(120% 90% at 50% 0%, var(--color-tint), transparent 70%),
+      var(--color-surface);
+    mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  }
+</style>

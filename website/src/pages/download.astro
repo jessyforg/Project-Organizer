@@ -15,54 +15,71 @@ const requirements = [
 ---
 
 <BaseLayout title="Download" description="Download Katha for Windows.">
-  <section class="bg-sheet rounded-3xl p-6 text-center sm:p-10">
-    <h1 class="text-4xl font-bold">Download Katha</h1>
-    <div class="mt-6">
-      <DownloadButton release={release} size="lg" />
+  <!-- The download card: words and button on the left, the version number set large on a soft blue panel. -->
+  <section class="card grid overflow-hidden md:grid-cols-2">
+    <div class="p-6 sm:p-10">
+      <h1 class="h1">Download Katha for Windows</h1>
+      <p class="text-muted mt-4 max-w-[40ch] text-[18px]">Free, with no account. Install it, create a profile, and start planning.</p>
+      <div class="mt-8">
+        <DownloadButton release={release} size="lg" />
+      </div>
+      {
+        release && (
+          <p class="text-muted mt-4">
+            Released{' '}
+            <time datetime={release.date.toISOString().slice(0, 10)}>
+              {release.date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })}
+            </time>{' '}
+            · <a href={release.pageUrl} class="link">Release notes</a>
+          </p>
+        )
+      }
+      <!-- Hidden by default so visitors without JavaScript just see the Windows button. -->
+      <p id="os-notice" hidden class="border-amber bg-amber/15 text-ink mt-6 rounded-2xl border px-4 py-3">
+        Katha is for Windows only for now. You can still download it for a Windows PC.
+      </p>
     </div>
-    {
-      release && (
-        <p class="text-muted mt-4">
-          Released{' '}
-          <time datetime={release.date.toISOString().slice(0, 10)}>
-            {release.date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })}
-          </time>{' '}
-          ·{' '}
-          <a href={release.pageUrl} class="underline">Release notes</a>
-        </p>
-      )
-    }
-    <!-- Hidden by default so visitors without JavaScript just see the Windows button. -->
-    <p id="os-notice" hidden class="text-ink mt-4 rounded-2xl bg-amber/20 px-4 py-3">
-      Katha is for Windows only for now. You can still download it for a Windows PC.
-    </p>
+    <div class="dl-panel flex items-end p-6 sm:p-10" aria-hidden="true">
+      <p class="text-accent text-[clamp(88px,12vw,168px)] leading-[0.85] font-medium tracking-[-0.06em]">
+        {release ? release.version : 'Soon'}
+      </p>
+    </div>
   </section>
 
-  <section class="bg-sheet mt-6 rounded-3xl p-6 sm:p-8">
-    <h2 class="text-2xl font-bold">Other platforms</h2>
-    <ul class="mt-4 list-disc space-y-1 pl-6">
-      <li>macOS: Not available yet</li>
-      <li>Linux: Not available yet</li>
-    </ul>
-    <p class="mt-4">Want one of them? <a href={SITE.issuesUrl} class="underline">Tell us on GitHub</a>.</p>
-  </section>
+  <div class="mt-6 grid gap-6 md:grid-cols-2">
+    <section class="card p-6 sm:p-8">
+      <h2 class="text-[26px]">System requirements</h2>
+      <ul class="mt-4">
+        {requirements.map((r) => <li class="border-line border-b py-3 last:border-0">{r}</li>)}
+      </ul>
+    </section>
 
-  <section class="bg-sheet mt-6 rounded-3xl p-6 sm:p-8">
-    <h2 class="text-2xl font-bold">System requirements</h2>
-    <ul class="mt-4 list-disc space-y-1 pl-6">
-      {requirements.map((r) => <li>{r}</li>)}
-    </ul>
-  </section>
+    <section class="card p-6 sm:p-8">
+      <h2 class="text-[26px]">Other platforms</h2>
+      <ul class="mt-4">
+        <li class="border-line flex justify-between border-b py-3">macOS <span class="text-muted">Not available yet</span></li>
+        <li class="flex justify-between py-3">Linux <span class="text-muted">Not available yet</span></li>
+      </ul>
+      <p class="mt-4">Want one of them? <a href={SITE.issuesUrl} class="link">Tell us on GitHub</a>.</p>
+    </section>
+  </div>
 
-  <section class="bg-sheet mt-6 rounded-3xl p-6 sm:p-8">
-    <h2 id="smartscreen" class="text-2xl font-bold">"Windows protected your PC"</h2>
-    <p class="mt-4">
+  <section class="card mt-6 p-6 sm:p-8">
+    <h2 id="smartscreen" class="text-[26px]">"Windows protected your PC"</h2>
+    <p class="mt-4 max-w-[70ch]">
       Windows may show this warning when you run the installer. It appears because the installer is not code-signed, and
-      signing costs money every year. The source code is open on <a href={SITE.repoUrl} class="underline">GitHub</a> if you want to check it.
+      signing costs money every year. The source code is open on <a href={SITE.repoUrl} class="link">GitHub</a> if you want to
+      check it.
     </p>
-    <ol class="mt-4 list-decimal space-y-1 pl-6">
-      <li>Select <strong>More info</strong>.</li>
-      <li>Select <strong>Run anyway</strong>.</li>
+    <ol class="mt-6 grid gap-4 sm:grid-cols-2">
+      <li class="bg-surface flex items-center gap-4 rounded-2xl p-4">
+        <span class="bg-ink text-canvas grid size-9 shrink-0 place-items-center rounded-full font-medium">1</span>
+        <span>Select <strong class="font-medium">More info</strong>.</span>
+      </li>
+      <li class="bg-surface flex items-center gap-4 rounded-2xl p-4">
+        <span class="bg-ink text-canvas grid size-9 shrink-0 place-items-center rounded-full font-medium">2</span>
+        <span>Select <strong class="font-medium">Run anyway</strong>.</span>
+      </li>
     </ol>
   </section>
 
@@ -75,3 +92,13 @@ const requirements = [
     if (os !== 'windows') document.getElementById('os-notice')?.removeAttribute('hidden');
   </script>
 </BaseLayout>
+
+<style>
+  /* The same soft blue glow as the hero frame on the home page. */
+  .dl-panel {
+    min-height: 240px;
+    background:
+      radial-gradient(120% 90% at 100% 0%, var(--color-tint), transparent 70%),
+      var(--color-surface);
+  }
+</style>

@@ -1,0 +1,95 @@
+---
+// A tour of real screenshots: a list of views on the left (tabs), the chosen screenshot on the right.
+// Tabs follow the ARIA tabs pattern: arrow keys move between them, and only the chosen panel shows.
+// Only the first panel shows until a tab is chosen.
+import Screenshot from '../Screenshot.astro';
+import board from '../../assets/screenshots/07-board-dark.png';
+import calendar from '../../assets/screenshots/08-calendar-dark.png';
+import note from '../../assets/screenshots/05-note-light.png';
+import details from '../../assets/screenshots/04-task-details-light.png';
+
+const views = [
+  { id: 'board', name: 'Board', text: 'Tasks in columns for each project.', src: board, alt: 'The Kanban board of a project, with tasks in columns.' },
+  { id: 'calendar', name: 'Calendar', text: 'Due dates by month, week or day.', src: calendar, alt: 'The calendar showing tasks on their due dates.' },
+  { id: 'notes', name: 'Notes', text: 'Write visually or in Markdown.', src: note, alt: 'A Markdown note open in the visual editor.' },
+  { id: 'details', name: 'Task details', text: 'Dates, subtasks and reminders in one panel.', src: details, alt: 'The task details panel beside a task list.' },
+];
+---
+
+<section id="tour" class="screen">
+  <div class="wrap grid h-full gap-12 max-lg:gap-8 lg:grid-cols-12 lg:gap-6">
+    <div class="lg:col-span-5">
+      <h2 class="h2">See a project from every side. <span class="muted">Four views, one file.</span></h2>
+      <div role="tablist" aria-label="Views" aria-orientation="vertical" class="tour-tabs mt-10 flex flex-col gap-2 max-lg:mt-6">
+        {
+          views.map((v, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`tab-${v.id}`}
+              aria-controls={`panel-${v.id}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              class="tour-tab border-line rounded-2xl border p-4 text-left transition-colors"
+            >
+              <span class="block text-[18px] font-medium">{v.name}</span>
+              <span class="text-muted block">{v.text}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div class="lg:col-span-7 lg:col-start-6">
+      {
+        views.map((v, i) => (
+          <div role="tabpanel" id={`panel-${v.id}`} aria-labelledby={`tab-${v.id}`} class="tour-panel" hidden={i !== 0}>
+            <Screenshot light={v.src} alt={v.alt} sizes="(min-width: 1024px) 740px, 100vw" />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .tour-tab[aria-selected='true'] {
+    background: var(--color-sheet);
+    border-color: var(--color-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tour-tab[aria-selected='false']:hover {
+      background: color-mix(in srgb, var(--color-sheet) 60%, transparent);
+    }
+  }
+  .tour-panel {
+    animation: enter 300ms var(--ease) both;
+  }
+</style>
+
+<script>
+  // Click or arrow keys choose a view; the matching panel shows and the others hide.
+  const section = document.getElementById('tour');
+  const tabs = [...(section?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
+  const select = (tab: HTMLButtonElement) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
+      if (panel) panel.hidden = !on;
+    }
+  };
+  if (tabs.length) {
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
+      });
+    });
+  }
+</script>

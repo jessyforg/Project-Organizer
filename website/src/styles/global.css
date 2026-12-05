@@ -1,31 +1,61 @@
-/* Global styles: Tailwind plus the brand tokens. Colours are tokens so dark mode is one override block. */
+/*
+  Global styles: Tailwind, the brand tokens, and a few named classes (.wrap, .screen, .btn, .card)
+  that every page shares. Colours are tokens, so dark mode is one override block.
+  The palette is Katha's own: the app's blue accent (#2a5aa6), ink-black for the main action
+  (as in the app since ADR-0031), and amber only for small marks, as in the logo.
+*/
 @import 'tailwindcss';
 
 @theme {
-  --color-canvas: #f1f3f7;
-  --color-sheet: #ffffff;
-  --color-ink: #16181d;
-  --color-muted: #566070;
-  --color-accent: #3566c8;
-  --color-amber: #e39a2d;
+  --color-canvas: #f5f7fb; /* page ground: the app's soft canvas */
+  --color-sheet: #ffffff; /* cards and windows sit on it */
+  --color-surface: #e9eef7; /* a blue-tinted ground for highlighted areas */
+  --color-tint: #dbe6f8; /* the soft blue glow behind the hero window */
+  --color-ink: #16181d; /* text and the main button */
+  --color-muted: #5b5f66; /* labels, dates, grey run-on text (6:1 on the canvas) */
+  --color-line: rgb(22 24 29 / 0.12); /* hairlines and card borders */
+  --color-accent: #2a5aa6; /* links, focus, selection: the app's accent */
+  --color-amber: #e39a2d; /* small marks only, never text */
+  --color-danger: #b42318; /* "overdue" in the app mock */
   --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 }
 
 /* Dark values replace the same variables, so utilities like bg-canvas need no dark: variants. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-canvas: #0f1115;
-    --color-sheet: #1a1d24;
-    --color-ink: #eef0f4;
-    --color-muted: #a3abbb;
-    --color-accent: #6f98e8;
+    --color-canvas: #0e1014;
+    --color-sheet: #171a20;
+    --color-surface: #1b2230;
+    --color-tint: #1c2b47;
+    --color-ink: #f2f4f8;
+    --color-muted: #a4a9b2;
+    --color-line: rgb(255 255 255 / 0.12);
+    --color-accent: #7aa2ee;
     --color-amber: #f0a948;
+    --color-danger: #f97066;
   }
 }
 
-/* Tells the browser both schemes are supported, so scrollbars and form controls match dark mode. */
+/* Spacing tokens for the page rhythm: header height, section padding, side margin. Smaller on phones. */
 :root {
   color-scheme: light dark;
+  --nav: 72px;
+  --padt: 120px;
+  --padb: 72px;
+  --gut: 80px;
+}
+@media (max-width: 1023px) {
+  :root {
+    --gut: 48px;
+  }
+}
+@media (max-width: 639px) {
+  :root {
+    --nav: 56px;
+    --padt: 96px;
+    --padb: 48px;
+    --gut: 24px;
+  }
 }
 
 /* The two logo images swap with the colour scheme: the dark mark is for dark backgrounds. */
@@ -45,6 +75,14 @@
   a {
     @apply text-accent;
   }
+  h1,
+  h2,
+  h3 {
+    /* Headings get their weight from size and tight letter spacing, not from bold. */
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
   /* One visible focus style everywhere, for keyboard users. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -52,23 +90,187 @@
   }
 }
 
+@layer components {
+  /* The content column: the same left and right edges on every section of every page. */
+  .wrap {
+    width: min(100% - 2 * var(--gut), 1280px);
+    margin-inline: auto;
+  }
+
+  /*
+    A home-page section exactly one screen tall (or two, with style="--h: 2"), so each screen shows
+    one section. Phones and tablets let it grow instead, so nothing overlaps when content stacks.
+  */
+  .screen {
+    --h: 1;
+    min-height: calc(var(--h) * 100svh);
+    padding-top: var(--padt);
+    padding-bottom: var(--padb);
+  }
+  /* Exact heights only on desktop screens tall enough for the content; shorter windows let it grow. */
+  @media (min-width: 1024px) and (min-height: 820px) {
+    .screen {
+      height: calc(var(--h) * 100svh);
+    }
+  }
+
+  /* Page headings on the inner pages (Download, Docs, FAQ...). */
+  .h1 {
+    font-size: clamp(40px, 3vw + 16px, 64px);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+
+  /* Section headings: an h2 with an optional grey second sentence (.muted inside it). */
+  .h2 {
+    font-size: clamp(30px, 2.2vw + 12px, 48px);
+    line-height: 1.08;
+    max-width: 22ch;
+  }
+  .h2 .muted {
+    color: var(--color-muted);
+  }
+
+  /* Buttons: one pill shape. Primary is ink-black like the app's main action; secondary is an outline. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 24px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      transform 150ms var(--ease),
+      background-color 150ms var(--ease),
+      border-color 150ms var(--ease);
+  }
+  .btn--primary {
+    background: var(--color-ink);
+    color: var(--color-canvas);
+  }
+  .btn--secondary {
+    border: 1px solid var(--color-line);
+    background: var(--color-sheet);
+    color: var(--color-ink);
+  }
+  .btn--lg {
+    min-height: 56px;
+    padding: 0 32px;
+    font-size: 18px;
+  }
+
+  /* Cards: white sheets with a large radius and a hairline border, like the app's sheets. */
+  .card {
+    border: 1px solid var(--color-line);
+    border-radius: 24px;
+    background: var(--color-sheet);
+  }
+
+  /* A link in running text: a faint underline that darkens on hover. */
+  .link {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 150ms var(--ease);
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* A small uppercase-free label above a heading, like "Version 1.0 is out". */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: var(--color-sheet);
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+/*
+  Motion: small and purposeful. Buttons step up on hover and press down on click; linked cards
+  lift 2px; the hero arrives once on load. Everything rests for people who ask for reduced motion.
+*/
+:root {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+  .btn--primary:hover {
+    background: color-mix(in srgb, var(--color-ink) 86%, var(--color-accent));
+  }
+  .btn--secondary:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  }
+  a.card {
+    transition:
+      transform 180ms var(--ease),
+      border-color 180ms var(--ease),
+      box-shadow 180ms var(--ease);
+  }
+  a.card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--color-ink) 25%, transparent);
+    box-shadow: 0 12px 24px rgb(22 24 29 / 0.08);
+  }
+}
+.btn:active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
+}
+
+/* The hero's entrance: each [data-rise] element inside the hero rises 12px and fades in, one after another (--i). */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+[data-enter] [data-rise] {
+  animation: enter 700ms var(--ease-enter) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* Small prose styles for rendered Markdown (changelog, docs). Written by hand to avoid the typography plugin dependency. */
 @layer components {
   .prose {
-    @apply leading-relaxed;
+    @apply text-[17px] leading-relaxed;
     overflow-wrap: anywhere;
   }
   .prose > * + * {
     @apply mt-4;
   }
   .prose h2 {
-    @apply mt-8 text-2xl font-bold;
+    @apply mt-10 text-2xl;
   }
   .prose h3 {
-    @apply mt-6 text-xl font-bold;
+    @apply mt-8 text-xl;
   }
   .prose h4 {
-    @apply mt-4 text-lg font-bold;
+    @apply mt-6 text-lg font-medium;
   }
   .prose ul,
   .prose ol {
@@ -83,15 +285,21 @@
   .prose li + li {
     @apply mt-1;
   }
+  .prose li::marker {
+    color: var(--color-muted);
+  }
   /* Underlined so links are not identified by colour alone. */
   .prose a {
-    @apply text-accent underline;
+    @apply text-accent underline underline-offset-2;
+  }
+  .prose strong {
+    @apply font-medium;
   }
   .prose code {
-    @apply bg-canvas rounded px-1.5 py-0.5 text-[0.9em];
+    @apply bg-surface rounded-md px-1.5 py-0.5 text-[0.9em];
   }
   .prose pre {
-    @apply bg-canvas overflow-x-auto rounded-2xl p-4;
+    @apply bg-surface overflow-x-auto rounded-2xl p-4;
   }
   .prose pre code {
     @apply bg-transparent p-0;

@@ -2,3 +2,6 @@ node_modules/
 dist/
 .astro/
 src/content/changelog/
+# Local history and screenshots from the design checks; not part of the site.
+.taste-skill/
+shots/
