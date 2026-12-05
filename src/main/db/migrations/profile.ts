@@ -512,4 +512,39 @@ export const profileMigrations: readonly Migration[] = [
         CHECK (progress_skipped IN ('exclude', 'done'));
     `,
   },
+  {
+    // Reminders and the notification centre (L3.5, L3.6, ADR-0029). A reminder keeps the local
+    // time and time zone it was set in, and the instant it fires (null while it waits); a series
+    // keeps its reminder rules for the occurrences it makes.
+    version: 13,
+    name: 'reminders',
+    sql: `
+      CREATE TABLE reminders (
+        id TEXT PRIMARY KEY NOT NULL,
+        task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        days_before INTEGER NOT NULL CHECK (days_before BETWEEN 0 AND 60),
+        local_time TEXT NOT NULL CHECK (local_time GLOB '[0-2][0-9]:[0-5][0-9]'),
+        zone TEXT NOT NULL,
+        fire_at TEXT,
+        fired_at TEXT,
+        outcome TEXT CHECK (outcome IN ('shown', 'missed', 'suppressed')),
+        created_at TEXT NOT NULL,
+        UNIQUE (task_id, days_before, local_time)
+      ) STRICT;
+      CREATE INDEX reminders_due ON reminders (fire_at) WHERE fired_at IS NULL;
+      CREATE TABLE notifications (
+        id TEXT PRIMARY KEY NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('reminder', 'overdue', 'missed')),
+        priority TEXT NOT NULL CHECK (priority IN ('normal', 'high')),
+        task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        shown_at TEXT,
+        read_at TEXT
+      ) STRICT;
+      CREATE INDEX notifications_unread ON notifications (read_at, created_at);
+      ALTER TABLE task_series ADD COLUMN reminders_json TEXT NOT NULL DEFAULT '[]';
+    `,
+  },
 ];

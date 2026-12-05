@@ -17,6 +17,7 @@ import { ensureInbox, ProjectService } from './projects';
 import { SearchService } from './search';
 import { FeatureUsageService } from './features';
 import { RecurrenceService } from './recurrence';
+import { ReminderService } from './reminders';
 import { SettingsService } from './settings';
 import { StatusService } from './statuses';
 import { SwitcherService } from './switcher';
@@ -49,6 +50,7 @@ export interface ProfileServices {
   switcher: SwitcherService;
   settings: SettingsService;
   recurrence: RecurrenceService;
+  reminders: ReminderService;
   features: FeatureUsageService;
   dashboard: DashboardService;
 }
@@ -76,6 +78,7 @@ export function createProfileServices(ctx: ServiceContext): ProfileServices {
     switcher: new SwitcherService(ctx),
     settings: new SettingsService(ctx),
     recurrence: new RecurrenceService(ctx),
+    reminders: new ReminderService(ctx),
     features: new FeatureUsageService(ctx),
     dashboard: new DashboardService(ctx),
   };

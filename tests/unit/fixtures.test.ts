@@ -150,6 +150,22 @@ function fillV11(db: ReturnType<typeof openDatabase>) {
   );
 }
 
+// Built at 1.0.0 stage 2: recurring tasks. Its upgrade to v13 adds reminders.
+function fillV12(db: ReturnType<typeof openDatabase>) {
+  fillV11(db);
+  const inbox = db.prepare('SELECT id FROM projects WHERE is_inbox = 1').get() as { id: string };
+  db.prepare(
+    `INSERT INTO task_series (id, project_id, rule_json, title, active_from, created_at, updated_at)
+     VALUES ('6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e', ?, ?, 'Water plants', '2026-03-10', 'x', 'x')`,
+  ).run(
+    inbox.id,
+    JSON.stringify({ frequency: 'daily', interval: 1, mode: 'schedule', start: '2026-03-10' }),
+  );
+  db.prepare(
+    "UPDATE tasks SET series_id = '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e', occurrence_date = '2026-03-10' WHERE id = ?",
+  ).run(V10_TASK);
+}
+
 async function build(
   file: string,
   migrations: typeof profileMigrations,
@@ -240,6 +256,7 @@ if (process.env['REGENERATE_FIXTURES']) {
     await build(path.join(DIR, 'profile-v9.db'), profileMigrations.slice(0, 9), fillV9);
     await build(path.join(DIR, 'profile-v10.db'), profileMigrations.slice(0, 10), fillV10);
     await build(path.join(DIR, 'profile-v11.db'), profileMigrations.slice(0, 11), fillV11);
+    await build(path.join(DIR, 'profile-v12.db'), profileMigrations.slice(0, 12), fillV12);
   });
 } else {
   describe('upgrades from committed fixtures', () => {
@@ -262,6 +279,7 @@ if (process.env['REGENERATE_FIXTURES']) {
       ['profile-v9.db', profileMigrations],
       ['profile-v10.db', profileMigrations],
       ['profile-v11.db', profileMigrations],
+      ['profile-v12.db', profileMigrations],
     ] as const)(
       '%s upgrades to the current schema with integrity intact',
       async (name, migrations) => {
@@ -467,6 +485,22 @@ if (process.env['REGENERATE_FIXTURES']) {
       });
       s.customFields.setValue({ taskId: V9_TASK, fieldId: field.id, value: 3 });
       expect(s.tasks.get(V9_TASK).customValues).toEqual({ [field.id]: 3 });
+      db.close();
+    });
+
+    it('keeps profile v12 recurring tasks, and adds reminders (schema v13)', async () => {
+      const db = openDatabase(copy('profile-v12.db'));
+      await migrate({
+        db,
+        migrations: profileMigrations,
+        snapshotDir: tempDir(),
+        clock,
+        logger: nullLogger,
+      });
+      const ctx = { db, clock, newId: randomUUID };
+      const s = createProfileServices(ctx);
+      expect(s.tasks.get(V10_TASK).seriesId).toBe('6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e');
+      expect(s.reminders.list(V10_TASK)).toEqual([]);
       db.close();
     });
 

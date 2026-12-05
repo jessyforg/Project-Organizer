@@ -28,6 +28,8 @@ export const COUNTED_TABLES = [
   'templates',
   'task_series',
   'series_dates',
+  'reminders',
+  'notifications',
   'settings',
 ] as const;
 

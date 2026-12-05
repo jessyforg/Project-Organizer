@@ -105,6 +105,20 @@ export const DATE_TOO_EARLY = 'Use a year from 1900 onwards.';
 export const PROGRESS_RULES = ['exclude', 'done'] as const;
 export type ProgressRule = (typeof PROGRESS_RULES)[number];
 
+/** A reminder before a task's due date (L3.5): some days before, at a local time. */
+export interface ReminderRule {
+  daysBefore: number;
+  time: string;
+}
+
+export interface Reminder extends ReminderRule {
+  id: string;
+  /** When it fires; null while the task has no due date or is closed. */
+  fireAt: string | null;
+  firedAt: string | null;
+  outcome: 'shown' | 'missed' | 'suppressed' | null;
+}
+
 export interface Task {
   id: string;
   projectId: string;

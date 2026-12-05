@@ -16,6 +16,7 @@ import type {
 import { addDays } from '../domain/dates';
 import { recordActivity } from './activity';
 import { afterOccurrenceClosed, RecurrenceService, syncSeriesFromLatest } from './recurrence';
+import { recomputeReminders } from './reminders';
 import { toFtsQuery } from '../domain/fts';
 import { evenlySpacedKeys, keyAfter, keyBetween } from '../domain/sort-keys';
 import { AppError } from '../errors';
@@ -262,6 +263,8 @@ export class TaskService {
         afterOccurrenceClosed(this.ctx, input.id);
       }
       if (current.seriesId !== null) syncSeriesFromLatest(this.ctx, input.id);
+      // Reminders move with the due date and wait while the task is closed (L3.5).
+      recomputeReminders(this.ctx, input.id);
       this.recordChanges(current, {
         title: next.title,
         statusId: status.id,

@@ -14,6 +14,7 @@ import { addDays, localIsoDate } from '../domain/dates';
 import { keyAfter } from '../domain/sort-keys';
 import { AppError } from '../errors';
 import { recordActivity } from './activity';
+import { addStoredRules, recomputeReminders, storedRules } from './reminders';
 import { notFound, nowIso, today, type ServiceContext } from './context';
 import { TASK_SELECT, toTask, type TaskRow } from './rows';
 
@@ -28,6 +29,7 @@ interface SeriesRow {
   milestone_id: string | null;
   stopped_at: string | null;
   active_from: string;
+  reminders_json: string;
 }
 
 /** The most upcoming dates the calendar asks for at once. */
@@ -128,6 +130,7 @@ function makeOccurrence(ctx: ServiceContext, series: SeriesRow, date: string): b
     'INSERT OR IGNORE INTO task_tags (task_id, tag_id) SELECT ?, id FROM tags WHERE id = ?',
   );
   for (const tagId of tagIds) addTag.run(id, tagId);
+  addStoredRules(ctx, id, series.reminders_json);
   recordActivity(ctx, {
     kind: 'task',
     id,
@@ -282,6 +285,10 @@ export class RecurrenceService {
           `UPDATE task_series SET rule_json = ?, stopped_at = NULL, active_from = ?, updated_at = ?
            WHERE id = ?`,
         ).run(JSON.stringify(rule), today(this.ctx), now, task.seriesId);
+        db.prepare('UPDATE task_series SET reminders_json = ? WHERE id = ?').run(
+          JSON.stringify(storedRules(this.ctx, task.id)),
+          task.seriesId,
+        );
         db.prepare(
           "INSERT OR IGNORE INTO series_dates (series_id, date, outcome) VALUES (?, ?, 'generated')",
         ).run(task.seriesId, task.occurrenceDate ?? rule.start);
@@ -291,8 +298,8 @@ export class RecurrenceService {
       const seriesId = this.ctx.newId();
       db.prepare(
         `INSERT INTO task_series (id, project_id, rule_json, title, description, priority,
-           tag_ids_json, milestone_id, active_from, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           tag_ids_json, milestone_id, active_from, created_at, updated_at, reminders_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         seriesId,
         task.projectId,
@@ -305,6 +312,7 @@ export class RecurrenceService {
         rule.start,
         now,
         now,
+        JSON.stringify(storedRules(this.ctx, task.id)),
       );
       // The start date may not come after the new due date.
       const startDate =
@@ -313,6 +321,7 @@ export class RecurrenceService {
         `UPDATE tasks SET series_id = ?, occurrence_date = ?, due_date = ?, start_date = ?,
            updated_at = ? WHERE id = ?`,
       ).run(seriesId, rule.start, rule.start, startDate, now, task.id);
+      recomputeReminders(this.ctx, task.id);
       db.prepare(
         "INSERT INTO series_dates (series_id, date, outcome) VALUES (?, ?, 'generated')",
       ).run(seriesId, rule.start);

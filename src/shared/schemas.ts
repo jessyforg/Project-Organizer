@@ -395,6 +395,12 @@ export const updateSettingsSchema = z.strictObject({
 export const emptySchema = z.strictObject({});
 
 // Recurring tasks (ADR-0028)
+// Reminders (L3.5, ADR-0029)
+export const reminderRuleSchema = z.strictObject({
+  daysBefore: z.number().int().min(0).max(60),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time such as 09:00.'),
+});
+
 export const setRepeatSchema = z.strictObject({
   taskId: id,
   rule: recurrenceRuleSchema.nullable(),
