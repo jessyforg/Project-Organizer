@@ -1,0 +1,39 @@
+---
+// Site footer: secondary links, licence, and credit.
+import { SITE } from '../site';
+
+const links = [
+  { href: '/download', label: 'Download' },
+  { href: '/docs', label: 'Docs' },
+  { href: '/changelog', label: 'Changelog' },
+  { href: '/faq', label: 'FAQ' },
+  { href: '/privacy', label: 'Privacy' },
+  { href: SITE.repoUrl, label: 'GitHub' },
+];
+---
+
+<footer class="bg-sheet mt-8 border-t border-black/10 dark:border-white/10">
+  <div class="mx-auto max-w-5xl px-4 py-8">
+    <div class="text-ink flex items-center gap-2 font-bold">
+      <img src="/katha-mark.svg" alt="" width="24" height="24" class="block dark-hide" />
+      <img src="/katha-mark-dark.svg" alt="" width="24" height="24" class="hidden dark-show" />
+      Katha
+    </div>
+    <nav aria-label="Footer">
+      <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} class="text-ink hover:underline">
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <p class="text-muted mt-6 text-sm">
+      MIT licence. Made by <a href="https://github.com/jessyforg">Jester Perez</a>.
+    </p>
+  </div>
+</footer>
