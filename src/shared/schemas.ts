@@ -409,6 +409,15 @@ export const notificationPrefsSchema = z.strictObject({
   defaultTime: localTime,
 });
 
+export const addReminderSchema = reminderRuleSchema.extend({ taskId: id });
+export const listNotificationsSchema = z.strictObject({
+  unreadOnly: z.boolean().optional(),
+  limit: z.number().int().min(1).max(500),
+});
+export const markReadSchema = z.strictObject({
+  ids: z.union([z.literal('all'), z.array(id).max(500)]),
+});
+
 export const setRepeatSchema = z.strictObject({
   taskId: id,
   rule: recurrenceRuleSchema.nullable(),

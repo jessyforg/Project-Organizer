@@ -19,6 +19,7 @@ const ITEM: Partial<Record<FeatureId, string>> = {
   looks: 'favourite',
   activity: 'event',
   recurrence: 'repeating task',
+  reminders: 'reminder',
 };
 
 /** Switch features off and on for this profile (ADR-0027). Off hides; nothing is deleted. */

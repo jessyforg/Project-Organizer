@@ -248,6 +248,17 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
     'notes:archive': ({ id }) => s().notes.archive(id),
     'notes:unarchive': ({ id }) => s().notes.unarchive(id),
     'notes:import': (input) => s().notes.import(input),
+    'reminders:list': ({ taskId }) => s().reminders.list(taskId),
+    'reminders:add': ({ taskId, daysBefore, time }) =>
+      s().reminders.add(taskId, { daysBefore, time }),
+    'reminders:remove': ({ id }) => s().reminders.remove(id),
+    'notifications:list': (query) => s().notifications.list(query),
+    'notifications:unreadCount': () => s().notifications.unreadCount(),
+    'notifications:markRead': ({ ids }) => {
+      s().notifications.markRead(ids);
+      return null;
+    },
+    'notifications:clearRead': () => s().notifications.clearRead(),
     'tasks:copyMarkdown': ({ ids }) => {
       clipboard.writeText(tasksToMarkdown(s(), ids));
       return null;

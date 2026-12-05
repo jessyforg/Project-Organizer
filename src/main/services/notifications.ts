@@ -173,7 +173,13 @@ export class NotificationService {
   constructor(private readonly ctx: ServiceContext) {}
 
   /** Unread first, high priority first among them, then newest first. */
-  list({ unreadOnly = false, limit }: { unreadOnly?: boolean; limit: number }): AppNotification[] {
+  list({
+    unreadOnly = false,
+    limit,
+  }: {
+    unreadOnly?: boolean | undefined;
+    limit: number;
+  }): AppNotification[] {
     const rows = this.ctx.db
       .prepare(
         `SELECT * FROM notifications ${unreadOnly ? 'WHERE read_at IS NULL' : ''}

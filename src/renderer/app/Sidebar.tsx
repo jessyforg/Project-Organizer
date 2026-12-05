@@ -23,6 +23,7 @@ import { useFeatures, useShortcutBindings } from './features';
 import { useNavigation, type Route } from './navigation';
 import { useQuickAdd } from './quick-add';
 import { SidebarFavourites } from './SidebarFavourites';
+import { NotificationBell } from '../features/notifications/NotificationBell';
 
 type NavEntry = { route: Route; label: string; icon: typeof Sun; feature?: FeatureId };
 
@@ -164,6 +165,7 @@ export const Sidebar = forwardRef<HTMLInputElement, { profile: ProfileSummary }>
       </div>
       {projectMenu.menu}
       <div className="sidebar__footer">
+        <NotificationBell />
         {SECONDARY.map(item)}
         <div className="profile-chip">
           <span className="profile-chip__avatar" aria-hidden="true">

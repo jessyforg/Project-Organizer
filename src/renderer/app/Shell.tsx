@@ -77,6 +77,9 @@ export function Shell({
   useShortcuts(handlers, useShortcutBindings(), useFeatures());
   useLeaveSwitchedOffScreens();
 
+  // A clicked Windows notification opens its task (ADR-0029).
+  useEffect(() => window.events?.onOpenTask((taskId) => openTask(taskId)), [openTask]);
+
   // Move focus to the page when the route changes, for keyboard and screen-reader users.
   const routeKey = route.name === 'project' ? `project:${route.id}` : route.name;
   useEffect(() => {

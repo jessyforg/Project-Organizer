@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type {
   ActivityEvent,
+  AppNotification,
+  Reminder,
   AppLinkInfo,
   AttachmentInfo,
   CustomField,
@@ -154,6 +156,13 @@ export const ipcContract = {
   'tasks:reorder': s.reorderTaskSchema,
   'tasks:moveOnBoard': s.moveOnBoardSchema,
   'tasks:copyMarkdown': s.copyTasksSchema,
+  'reminders:list': s.taskIdSchema,
+  'reminders:add': s.addReminderSchema,
+  'reminders:remove': s.idSchema,
+  'notifications:list': s.listNotificationsSchema,
+  'notifications:unreadCount': s.emptySchema,
+  'notifications:markRead': s.markReadSchema,
+  'notifications:clearRead': s.emptySchema,
   'milestones:list': s.projectIdSchema,
   'milestones:listAll': s.emptySchema,
   'milestones:inRange': s.milestoneRangeSchema,
@@ -300,6 +309,13 @@ export interface IpcResponses {
   'tasks:reorder': Task;
   'tasks:moveOnBoard': TaskUpdateResult;
   'tasks:copyMarkdown': null;
+  'reminders:list': Reminder[];
+  'reminders:add': Reminder[];
+  'reminders:remove': Reminder[];
+  'notifications:list': AppNotification[];
+  'notifications:unreadCount': number;
+  'notifications:markRead': null;
+  'notifications:clearRead': number;
   'milestones:list': Milestone[];
   'milestones:listAll': Milestone[];
   'milestones:inRange': MilestoneEntry[];

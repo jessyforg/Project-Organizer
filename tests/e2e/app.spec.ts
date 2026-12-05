@@ -122,6 +122,8 @@ test('security: renderer is isolated and the bridge is narrow', async () => {
       )
       .sort(),
     frozen: Object.isFrozen(window.api) && Object.values(window.api).every(Object.isFrozen),
+    events: Object.keys((window as unknown as { events: object }).events),
+    eventsFrozen: Object.isFrozen((window as unknown as { events: object }).events),
   }));
   expect(globals).toEqual({
     require: 'undefined',
@@ -129,6 +131,8 @@ test('security: renderer is isolated and the bridge is narrow', async () => {
     module: 'undefined',
     functions: [...IPC_CHANNELS].sort(),
     frozen: true,
+    events: ['onOpenTask'],
+    eventsFrozen: true,
   });
 
   // Data calls before any profile is open fail with a clear error instead of crashing.
