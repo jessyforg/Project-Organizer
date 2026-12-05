@@ -1,0 +1,39 @@
+---
+// Privacy policy. Plain statements only, each backed by the README, so the page never promises more than the app does.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site';
+---
+
+<BaseLayout title="Privacy policy" description="What Katha and this website do and do not collect.">
+  <article class="bg-sheet rounded-3xl p-6 sm:p-10">
+    <h1 class="text-4xl font-bold">Privacy policy</h1>
+    <p class="text-muted mt-2">Last updated 5 December 2026</p>
+
+    <div class="prose mt-6">
+      <h2>The app</h2>
+      <p>
+        Katha collects nothing. It has no accounts and never connects to the internet. Your projects, tasks and notes stay
+        on your computer. Reminders are Windows notifications made on your computer, and the "Open at startup" setting does
+        not change any of this. Katha keeps logs on your computer, and they contain no task, note or profile content.
+      </p>
+
+      <h2>This website</h2>
+      <p>
+        The website is hosted by Vercel, which keeps standard server logs (such as your IP address and browser) for
+        security and operations. See <a href="https://vercel.com/legal/privacy-policy">Vercel's privacy policy</a>. This
+        website uses no cookies, no analytics and no tracking.
+      </p>
+
+      <h2>GitHub</h2>
+      <p>
+        Downloads come from GitHub, which has its own policy:
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+          >GitHub General Privacy Statement</a
+        >.
+      </p>
+
+      <h2>Contact</h2>
+      <p>Questions about privacy? <a href={SITE.issuesUrl}>Open an issue on GitHub</a>.</p>
+    </div>
+  </article>
+</BaseLayout>
