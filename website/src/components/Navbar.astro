@@ -1,5 +1,6 @@
 ---
-// Top navigation. Links are plain HTML; only the small-screen menu toggle needs JavaScript.
+// Top navigation: fixed to the top of the window, logo left, links in the middle, Download right.
+// On phones the links move into a full-screen menu; only that toggle needs JavaScript.
 import { NAV_LINKS } from '../site';
 
 const path = Astro.url.pathname;
@@ -9,23 +10,32 @@ const current = path.replace(/\/$/, '');
 const isCurrent = (href: string) => !href.includes('#') && (current === href || current.startsWith(href + '/'));
 ---
 
-<header class="bg-sheet border-b border-black/10 dark:border-white/10">
-  <nav aria-label="Main" class="mx-auto max-w-5xl">
-    <div class="flex items-center justify-between gap-4 px-4 py-3">
-      <a href="/" class="text-ink flex items-center gap-2 text-lg font-bold no-underline">
-        <img src="/katha-mark.svg" alt="" width="28" height="28" class="block dark-hide" />
-        <img src="/katha-mark-dark.svg" alt="" width="28" height="28" class="hidden dark-show" />
-        Katha
-      </a>
+<header class="nav bg-canvas border-line fixed inset-x-0 top-0 z-20 h-(--nav) border-b">
+  <div class="wrap relative flex h-full items-center justify-between gap-6">
+    <!-- Hidden until focused, so keyboard users can jump past the navbar. It appears over the logo, not beside it. -->
+    <a
+      href="#main"
+      class="bg-ink text-canvas sr-only rounded-full px-4 py-2 no-underline focus:not-sr-only focus:absolute focus:top-1/2 focus:left-0 focus:z-30 focus:-translate-y-1/2"
+    >
+      Skip to content
+    </a>
 
-      <ul class="hidden items-center gap-6 md:flex">
+    <a href="/" class="text-ink flex items-center gap-2.5 text-xl font-medium no-underline">
+      <img src="/katha-mark.svg" alt="" width="28" height="28" class="dark-hide block" />
+      <img src="/katha-mark-dark.svg" alt="" width="28" height="28" class="dark-show hidden" />
+      Katha
+    </a>
+
+    <nav aria-label="Main" class="absolute left-1/2 hidden -translate-x-1/2 md:block">
+      <ul class="flex items-center gap-8">
         {
           NAV_LINKS.map((l) => (
             <li>
+              {/* The current page gets a 2px bar under its word; other words draw a line on hover. */}
               <a
                 href={l.href}
                 aria-current={isCurrent(l.href) ? 'page' : undefined}
-                class="text-ink hover:underline aria-[current=page]:font-bold"
+                class="text-ink hover:decoration-ink/40 aria-[current=page]:decoration-accent py-2 text-[15px] font-medium whitespace-nowrap no-underline decoration-2 underline-offset-8 hover:underline aria-[current=page]:underline"
               >
                 {l.label}
               </a>
@@ -33,55 +43,72 @@ const isCurrent = (href: string) => !href.includes('#') && (current === href || 
           ))
         }
       </ul>
+    </nav>
 
-      <div class="flex items-center gap-2">
-        <a href="/download" class="bg-ink text-canvas rounded-full px-4 py-2 font-bold no-underline">Download</a>
-        <button
-          type="button"
-          id="menu-button"
-          class="text-ink rounded-full border border-current px-3 py-2 md:hidden"
-          aria-expanded="false"
-          aria-controls="mobile-menu"
-        >
-          Menu
-        </button>
-      </div>
+    <div class="flex items-center gap-2">
+      <a href="/download" class="btn btn--primary max-sm:hidden">Download</a>
+      <button
+        type="button"
+        id="menu-button"
+        class="btn btn--secondary px-4 md:hidden"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+      >
+        Menu
+      </button>
     </div>
+  </div>
 
-    <!-- Inside the "Main" nav landmark so screen readers treat it as part of the same navigation. -->
-    <ul id="mobile-menu" hidden class="flex flex-col gap-3 px-4 pb-4 md:hidden!">
+  <!-- The phone menu: a full-screen sheet under the bar. Its own labelled nav landmark. -->
+  <nav
+    id="mobile-menu"
+    aria-label="Main"
+    hidden
+    class="bg-canvas fixed inset-x-0 top-(--nav) bottom-0 overflow-y-auto md:hidden!"
+  >
+    <ul class="wrap flex flex-col pt-4">
       {
         NAV_LINKS.map((l) => (
-          <li>
+          <li class="border-line border-b">
             <a
               href={l.href}
               aria-current={isCurrent(l.href) ? 'page' : undefined}
-              class="text-ink block py-1 aria-[current=page]:font-bold"
+              class="text-ink aria-[current=page]:text-accent flex min-h-14 items-center text-xl font-medium no-underline"
             >
               {l.label}
             </a>
           </li>
         ))
       }
+      <li class="pt-6">
+        <a href="/download" class="btn btn--primary btn--lg w-full">Download</a>
+      </li>
     </ul>
   </nav>
 </header>
 
 <script>
-  // Toggle the mobile menu and keep aria-expanded in sync for screen readers.
+  // Toggle the phone menu and keep aria-expanded in sync for screen readers.
   const button = document.getElementById('menu-button');
   const menu = document.getElementById('mobile-menu');
-  button?.addEventListener('click', () => {
-    const open = button.getAttribute('aria-expanded') === 'true';
-    button.setAttribute('aria-expanded', String(!open));
-    if (menu) menu.hidden = open;
-  });
-  // If the window grows past the md breakpoint, the desktop links take over: reset the toggle so
-  // it does not say "expanded" for a menu that is no longer shown.
-  window.matchMedia('(min-width: 48rem)').addEventListener('change', (e) => {
-    if (e.matches) {
-      button?.setAttribute('aria-expanded', 'false');
-      if (menu) menu.hidden = true;
+  function setOpen(open: boolean) {
+    button?.setAttribute('aria-expanded', String(open));
+    if (menu) menu.hidden = !open;
+    button && (button.textContent = open ? 'Close' : 'Menu');
+  }
+  button?.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+  // Escape closes the menu; tapping a link closes it too (needed for /#features on the home page).
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && button?.getAttribute('aria-expanded') === 'true') {
+      setOpen(false);
+      button.focus();
     }
+  });
+  menu?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) setOpen(false);
+  });
+  // If the window grows past the md breakpoint, the desktop links take over: reset the menu.
+  window.matchMedia('(min-width: 48rem)').addEventListener('change', (e) => {
+    if (e.matches) setOpen(false);
   });
 </script>

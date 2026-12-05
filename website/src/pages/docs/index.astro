@@ -7,14 +7,14 @@ const guides = (await getCollection('docs')).sort((a, b) => a.data.order - b.dat
 ---
 
 <DocsLayout title="Docs" description="Guides for installing and using Katha.">
-  <h1 class="text-4xl font-bold">Docs</h1>
+  <h1 class="h1">Docs</h1>
   <p class="text-muted mt-2">Short guides to using Katha, in the order most people need them.</p>
   <ul class="mt-6 grid gap-4 sm:grid-cols-2">
     {
       guides.map((g) => (
-        <li class="bg-canvas rounded-2xl p-5">
-          <h2 class="text-lg font-bold">
-            <a href={`/docs/${g.id}`} class="text-accent underline">{g.data.title}</a>
+        <li class="card p-6">
+          <h2 class="text-[20px]">
+            <a href={`/docs/${g.id}`} class="text-ink no-underline hover:underline">{g.data.title}</a>
           </h2>
           <p class="text-muted mt-1">{g.data.description}</p>
         </li>

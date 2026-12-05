@@ -1,18 +1,21 @@
 ---
-// Shared page shell: head tags, skip link, navbar, main landmark, footer. Every page uses it so they stay consistent.
+// Shared page shell: head tags, navbar (with the skip link), main landmark, footer. Every page uses it so they stay consistent.
 import '../styles/global.css';
+// Atkinson Hyperlegible Next is the app's own typeface (and the wordmark's), self-hosted: no font CDN.
 import '@fontsource/atkinson-hyperlegible-next/400.css';
-import '@fontsource/atkinson-hyperlegible-next/700.css';
+import '@fontsource/atkinson-hyperlegible-next/500.css';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 
 interface Props {
   title: string;
   description: string;
-  // The home page needs more room for its screenshots; other pages keep the narrower reading width.
+  // The home page is built from full-screen sections, so it skips the reading-width column other pages use.
+  home?: boolean;
+  // Docs need room for a sidebar beside the text, so they use the full column width.
   wide?: boolean;
 }
-const { title, description, wide = false } = Astro.props;
+const { title, description, home = false, wide = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle = `${title} · Katha`;
 ---
@@ -21,7 +24,7 @@ const fullTitle = `${title} · Katha`;
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -29,20 +32,23 @@ const fullTitle = `${title} · Katha`;
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Marks that scripts run, so the hero's entrance plays only when the page can also finish it. -->
+    <script is:inline>document.documentElement.classList.add('m-enter');</script>
   </head>
   <body class="flex min-h-screen flex-col">
-    <!-- Hidden until focused, so keyboard users can jump past the navbar. -->
-    <a
-      href="#main"
-      class="bg-ink text-canvas sr-only rounded-full px-4 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
-    >
-      Skip to content
-    </a>
     <Navbar />
-    <main id="main" tabindex="-1" class:list={['focus:outline-none', 'mx-auto w-full flex-1 px-4 py-8', wide ? 'max-w-6xl' : 'max-w-5xl']}>
+    <!-- tabindex="-1" lets the skip link move keyboard focus here. -->
+    <main
+      id="main"
+      tabindex="-1"
+      class:list={['flex-1', home ? '' : 'wrap pt-[calc(var(--nav)+48px)] pb-24', !home && !wide && 'max-w-5xl']}
+    >
       <slot />
     </main>
-    <Footer />
+    <Footer close={home} />
   </body>
 </html>
