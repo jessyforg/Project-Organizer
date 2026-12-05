@@ -1,0 +1,38 @@
+/* Global styles: Tailwind plus the brand tokens. Colours are tokens so dark mode is one override block. */
+@import 'tailwindcss';
+
+@theme {
+  --color-canvas: #f1f3f7;
+  --color-sheet: #ffffff;
+  --color-ink: #16181d;
+  --color-muted: #566070;
+  --color-accent: #3566c8;
+  --color-amber: #e39a2d;
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+}
+
+/* Dark values replace the same variables, so utilities like bg-canvas need no dark: variants. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #0f1115;
+    --color-sheet: #1a1d24;
+    --color-ink: #eef0f4;
+    --color-muted: #a3abbb;
+    --color-accent: #6f98e8;
+    --color-amber: #f0a948;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  a {
+    @apply text-accent;
+  }
+  /* One visible focus style everywhere, for keyboard users. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
