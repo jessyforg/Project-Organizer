@@ -6,6 +6,7 @@ export const IPC_CHANNELS = [
   'app:getInfo',
   'app:getStartup',
   'app:setStartup',
+  'app:quit',
   'profiles:list',
   'profiles:getActive',
   'profiles:create',

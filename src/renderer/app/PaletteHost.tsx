@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Power,
   CalendarDays,
   FolderKanban,
   FolderPlus,
@@ -134,6 +135,8 @@ export function PaletteHost({
         navigate({ name: 'settings' });
         focusWhenShown('features-heading');
       }),
+      // Closing the window keeps Katha in the tray; this ends it (design §8).
+      action('General', 'Quit Katha', Power, () => void window.api.app.quit()),
     ];
   };
 

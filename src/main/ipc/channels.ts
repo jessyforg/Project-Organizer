@@ -20,6 +20,8 @@ export interface ChannelDeps {
   appInfo: () => AppInfo;
   /** Opening at startup, held by Windows (ADR-0030). */
   loginItem: LoginItem;
+  /** Quits Katha for real; closing the window only hides it (design §8). */
+  quit: () => void;
   profiles: ProfileService;
   /** Services bound to the open profile; throws NOT_FOUND when no profile is open. */
   services: () => ProfileServices;
@@ -62,6 +64,7 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
   const {
     appInfo,
     loginItem,
+    quit,
     profiles,
     services: s,
     backups,
@@ -80,6 +83,10 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
     'app:getInfo': () => appInfo(),
     'app:getStartup': () => loginItem.get(),
     'app:setStartup': ({ openAtLogin }) => loginItem.set(openAtLogin),
+    'app:quit': () => {
+      quit();
+      return null;
+    },
     'profiles:list': () => profiles.list(),
     'profiles:getActive': () => profiles.getActive(),
     'profiles:create': ({ displayName }) => profiles.create(displayName),

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { BrowserWindow } from 'electron';
+import type { BrowserWindow, Tray } from 'electron';
 import {
   app,
   clipboard,
@@ -26,7 +26,9 @@ import { windowMode } from './e2e-window';
 import { AppError } from './errors';
 import { registerIpcHandlers } from './ipc/handler';
 import { createFileLogger, type Logger } from './platform/logger';
-import { createLoginItem } from './platform/login-item';
+import { createLoginItem, STARTED_HIDDEN } from './platform/login-item';
+import { createTray, keepRunningOnClose, showWindow } from './tray';
+import trayIcon from '../../build/icon.png?inline';
 import { createAppPaths, resolveDataRoot } from './platform/paths';
 import { ProfileRegistry } from './profiles/profile-registry';
 import { ProfileService } from './profiles/profile-service';
@@ -66,17 +68,19 @@ const mainWindowMode = windowMode(process.env, app.isPackaged);
 if (mainWindowMode === 'hidden') app.commandLine.appendSwitch('disable-frame-rate-limit');
 
 let mainWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let quitting = false;
+/** Development builds only: tests close and relaunch the app, which the tray would keep alive. */
+const quitOnClose = !app.isPackaged && process.env['PROJECTFORGE_QUIT_ON_CLOSE'] === '1';
 let appDb: Db | null = null;
 let profiles: ProfileService | null = null;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // Opening Katha again, also while it waits in the tray, shows the window.
   app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-    }
+    if (mainWindow) showWindow(mainWindow);
   });
   app.whenReady().then(start, (error: unknown) => fail(null, error));
 }
@@ -146,26 +150,11 @@ async function start(): Promise<void> {
   }, RECURRENCE_INTERVAL_MS);
 
   // Reminders (L3.5, ADR-0029): checked every 30 seconds and when the computer wakes.
-  const liveToasts = new Set<Notification>();
   const profileCtx = () => ({ db: service.activeDb(), clock, newId: randomUUID });
   const scheduler = new ReminderScheduler({
     check: () => (service.getActive() ? fireDue(profileCtx(), clock(), currentZone()) : null),
     windowsOn: () => new SettingsService(profileCtx()).get().notifications.windows,
-    notify: (notice, onShown) => {
-      if (!Notification.isSupported()) return;
-      const toast = new Notification({ title: notice.title, body: notice.body });
-      // Kept until closed: a collected notification no longer reports its click.
-      liveToasts.add(toast);
-      toast.once('close', () => liveToasts.delete(toast));
-      toast.once('show', onShown);
-      toast.on('click', () => {
-        if (!mainWindow) return;
-        mainWindow.show();
-        mainWindow.focus();
-        if (notice.taskId) mainWindow.webContents.send('app:openTask', notice.taskId);
-      });
-      toast.show();
-    },
+    notify: (notice, onShown) => notifyWindows(notice, onShown),
     markShown: (id) => new NotificationService(profileCtx()).markShown(id),
     onError: (error) => logger.error('reminders.failed', error),
   });
@@ -191,6 +180,7 @@ async function start(): Promise<void> {
         dataDirectory: paths.root,
       }),
       loginItem: createLoginItem(app),
+      quit: () => app.quit(),
       profiles: service,
       services: () => createProfileServices({ db: service.activeDb(), clock, newId: randomUUID }),
       backups: new BackupService({
@@ -214,7 +204,27 @@ async function start(): Promise<void> {
     path.join(__dirname, '../preload/index.js'),
     devServerUrl ?? `${APP_ORIGIN}/index.html`,
     mainWindowMode,
+    { startHidden: process.argv.includes(STARTED_HIDDEN) },
   );
+  keepRunningOnClose(mainWindow, {
+    isQuitting: () => quitting,
+    quitOnClose,
+    noticeShown: () => readAppFlag(appDb, 'trayNoticeShown'),
+    showNotice: () => {
+      writeAppFlag(appDb, 'trayNoticeShown', clock());
+      notifyWindows({
+        title: 'Katha is still running',
+        body: 'It waits in the tray so reminders arrive on time. Quit from the tray menu.',
+      });
+    },
+  });
+  if (!quitOnClose) {
+    tray = createTray(
+      trayIcon,
+      () => mainWindow && showWindow(mainWindow),
+      () => app.quit(),
+    );
+  }
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -271,11 +281,55 @@ function testDialogs(): typeof nativeDialogs | null {
   };
 }
 
-app.on('window-all-closed', () => app.quit());
+// Closing the window hides it to the tray (design §8), so the last window closes only when quitting
+// or when a test asks for it.
+app.on('before-quit', () => {
+  quitting = true;
+});
+app.on('window-all-closed', () => {
+  if (quitting || quitOnClose) app.quit();
+});
 app.on('will-quit', () => {
+  tray?.destroy();
   profiles?.close();
   appDb?.close();
 });
+
+const liveToasts = new Set<Notification>();
+
+/**
+ * A Windows notification; a click shows the window and opens its task. Tests running hidden
+ * show none, so nothing pops up while they run (ADR-0030).
+ */
+function notifyWindows(
+  notice: { title: string; body: string; taskId?: string | null },
+  onShown: () => void = () => undefined,
+): void {
+  if (mainWindowMode === 'hidden' || !Notification.isSupported()) return;
+  const toast = new Notification({ title: notice.title, body: notice.body });
+  // Kept until closed: a collected notification no longer reports its click.
+  liveToasts.add(toast);
+  toast.once('close', () => liveToasts.delete(toast));
+  toast.once('show', onShown);
+  toast.on('click', () => {
+    if (!mainWindow) return;
+    showWindow(mainWindow);
+    if (notice.taskId) mainWindow.webContents.send('app:openTask', notice.taskId);
+  });
+  toast.show();
+}
+
+/** One-off flags kept for the whole app, not per profile (`app_settings`). */
+function readAppFlag(db: Db | null, key: string): boolean {
+  return db?.prepare('SELECT 1 FROM app_settings WHERE key = ?').get(key) !== undefined;
+}
+
+function writeAppFlag(db: Db | null, key: string, now: Date): void {
+  db?.prepare(
+    `INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, 'true', ?)
+     ON CONFLICT (key) DO NOTHING`,
+  ).run(key, now.toISOString());
+}
 
 /** Startup failures are shown to the user; data files are never reset or replaced. */
 function fail(logger: Logger | null, error: unknown): void {

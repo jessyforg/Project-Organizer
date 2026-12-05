@@ -82,6 +82,7 @@ export const ipcContract = {
   'app:getInfo': s.emptySchema,
   'app:getStartup': s.emptySchema,
   'app:setStartup': z.strictObject({ openAtLogin: z.boolean() }),
+  'app:quit': s.emptySchema,
   'profiles:list': s.emptySchema,
   'profiles:getActive': s.emptySchema,
   'profiles:create': z.strictObject({ displayName: profileNameSchema }),
@@ -246,6 +247,7 @@ export interface IpcResponses {
   'app:getInfo': AppInfo;
   'app:getStartup': StartupState;
   'app:setStartup': StartupState;
+  'app:quit': null;
   'profiles:list': ProfileSummary[];
   'profiles:getActive': ProfileSummary | null;
   'profiles:create': ProfileSummary;

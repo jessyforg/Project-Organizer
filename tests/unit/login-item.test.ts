@@ -10,7 +10,9 @@ function fakeApp(isPackaged: boolean, state = { entry: false, allowed: true }) {
       openAtLogin: state.entry,
       executableWillLaunchAtLogin: state.entry && state.allowed,
     }),
-    setLoginItemSettings: ({ openAtLogin }: { openAtLogin: boolean }) => {
+    args: [] as string[],
+    setLoginItemSettings({ openAtLogin, args }: { openAtLogin: boolean; args?: string[] }) {
+      this.args = args ?? [];
       state.entry = openAtLogin;
       state.allowed = true;
     },
@@ -23,6 +25,12 @@ describe('opening at startup', () => {
     expect(item.get()).toEqual({ available: true, openAtLogin: false });
     expect(item.set(true)).toEqual({ available: true, openAtLogin: true });
     expect(item.set(false)).toEqual({ available: true, openAtLogin: false });
+  });
+
+  it('starts Katha hidden in the tray when Windows starts it (§8)', () => {
+    const app = fakeApp(true);
+    createLoginItem(app).set(true);
+    expect(app.args).toEqual(['--hidden']);
   });
 
   it('shows as off when Task Manager has disabled it', () => {

@@ -5,8 +5,11 @@ import { AppError } from '../errors';
 export interface LoginItemApp {
   isPackaged: boolean;
   getLoginItemSettings(): { executableWillLaunchAtLogin: boolean };
-  setLoginItemSettings(settings: { openAtLogin: boolean }): void;
+  setLoginItemSettings(settings: { openAtLogin: boolean; args?: string[] }): void;
 }
+
+/** The argument Windows passes when it starts Katha at sign-in. */
+export const STARTED_HIDDEN = '--hidden';
 
 export interface LoginItem {
   get(): StartupState;
@@ -33,7 +36,8 @@ export function createLoginItem(app: LoginItemApp): LoginItem {
           'Opening at startup works only in the installed app.',
         );
       }
-      app.setLoginItemSettings({ openAtLogin });
+      // Started by Windows, Katha opens hidden in the tray (design §8).
+      app.setLoginItemSettings({ openAtLogin, args: [STARTED_HIDDEN] });
       return get();
     },
   };

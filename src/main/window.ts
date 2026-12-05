@@ -45,6 +45,7 @@ export function createMainWindow(
   preloadPath: string,
   startUrl: string,
   mode: WindowMode,
+  { startHidden = false }: { startHidden?: boolean } = {},
 ): BrowserWindow {
   const window = new BrowserWindow({
     ...(mode === 'watch'
@@ -68,7 +69,8 @@ export function createMainWindow(
     },
   });
   window.once('ready-to-show', () => {
-    if (mode === 'normal') window.show();
+    // Started by Windows at sign-in, Katha waits in the tray (design §8).
+    if (mode === 'normal' && !startHidden) window.show();
     // Without taking the focus from whatever is being typed on the other monitor.
     if (mode === 'watch') window.showInactive();
   });
