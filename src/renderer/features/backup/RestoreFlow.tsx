@@ -5,11 +5,11 @@ import { formatTimestamp, plural } from '../../lib/format';
 
 type Step =
   | { name: 'password' }
-  | { name: 'ready'; info: BackupInfo; password: string }
+  | { name: 'ready'; info: BackupInfo; password: string | null }
   | { name: 'working'; message: string };
 
 /**
- * Restoring a backup: choose file (main-process dialog) → enter password → review what the
+ * Restoring a backup: choose file (main-process dialog) → enter its password, if it has one → review what the
  * backup contains → test it, restore it as a new profile, or replace the open profile.
  */
 export function RestoreDialog({
@@ -60,16 +60,17 @@ function RestoreSteps({
 
   const check = async (event: FormEvent) => {
     event.preventDefault();
-    if (!password) return setError('Enter the backup password.');
+    if (file.encrypted && !password) return setError('Enter the backup password.');
+    const key = file.encrypted ? password : null;
     setError(null);
     setStep({ name: 'working', message: 'Checking the backup…' });
-    const result = await window.api.backup.inspect({ token: file.token, password });
+    const result = await window.api.backup.inspect({ token: file.token, password: key });
     if (!result.ok) {
       setStep({ name: 'password' });
       return setError(result.error.message);
     }
     setNewName(`${result.data.profileName} (restored)`);
-    setStep({ name: 'ready', info: result.data, password });
+    setStep({ name: 'ready', info: result.data, password: key });
   };
 
   if (step.name === 'working') {
@@ -86,19 +87,22 @@ function RestoreSteps({
       <form className="dialog__form" onSubmit={(e) => void check(e)} noValidate>
         <h2>Restore from a backup</h2>
         <p className="muted">File: {file.fileName}</p>
-        <div className="field">
-          <label htmlFor={`${id}-password`}>Backup password</label>
-          <input
-            id={`${id}-password`}
-            className="input"
-            type="password"
-            autoComplete="off"
-            autoFocus
-            value={password}
-            aria-invalid={error !== null}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
+        {!file.encrypted && <p>This backup has no password.</p>}
+        {file.encrypted && (
+          <div className="field">
+            <label htmlFor={`${id}-password`}>Backup password</label>
+            <input
+              id={`${id}-password`}
+              className="input"
+              type="password"
+              autoComplete="off"
+              autoFocus
+              value={password}
+              aria-invalid={error !== null}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+        )}
         {error && (
           <p className="field__error" role="alert">
             {error}

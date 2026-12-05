@@ -6,7 +6,7 @@ import { EmptyState, ErrorNotice, Loading, PageHeader } from '../../components/u
 import { localToday } from '../../lib/format';
 import { FilterBar, filtersToQuery, type TaskFilters } from './FilterBar';
 import { LoadMore, PAGE_SIZE } from './LoadMore';
-import { TaskList } from './TaskList';
+import { SelectableTaskList } from './SelectableTaskList';
 import { TABLE_LIMIT, TaskTable } from './TaskTable';
 import { useLookups } from './useLookups';
 
@@ -98,7 +98,7 @@ export function MyTasksPage() {
         </p>
       )}
       {view === 'list' && tasks.data && tasks.data.length > 0 && (
-        <TaskList
+        <SelectableTaskList
           label="Tasks"
           tasks={tasks.data}
           grouping={{ kind: 'category' }}

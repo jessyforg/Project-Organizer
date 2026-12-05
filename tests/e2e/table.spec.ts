@@ -136,7 +136,8 @@ test('table: edit cells with undo, sort, group, columns, resize, and keep the la
   // The project layout survives a restart.
   await app.close();
   ({ page } = await launch(dataDir));
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  // Exact: Today also has a “Due today” heading once the date used above has passed.
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await nav(page).getByRole('button', { name: 'Website' }).click();
   await page.getByRole('button', { name: 'Table' }).click();
   const again = page.getByRole('grid', { name: 'Tasks in Website' });

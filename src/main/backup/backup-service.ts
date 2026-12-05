@@ -8,7 +8,7 @@ import { AppError } from '../errors';
 import type { Logger } from '../platform/logger';
 import type { AppPaths } from '../platform/paths';
 import type { ProfileService } from '../profiles/profile-service';
-import { encryptInPlace, decryptInPlace, openEncrypted } from './cipher';
+import { decryptInPlace, encryptInPlace, isEncryptedFile, openBackup } from './cipher';
 import {
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
@@ -62,14 +62,17 @@ function sameCounts(a: Record<string, number>, b: Record<string, number>): boole
 }
 
 /**
- * Encrypted profile backups (ADR-0006). Every operation works on copies in a private
+ * Profile backups, encrypted unless made without a password (ADR-0006, ADR-0030). Every operation works on copies in a private
  * staging folder; the live database and the user's backup file are never modified in place.
  */
 export class BackupService {
   constructor(private readonly deps: BackupDeps) {}
 
-  /** Writes a verified, encrypted backup of the open profile to `destination`. */
-  async exportActive(password: string, destination: string): Promise<BackupManifest> {
+  /**
+   * Writes a verified backup of the open profile to `destination`, encrypted with the password.
+   * Null writes it unencrypted (ADR-0030).
+   */
+  async exportActive(password: string | null, destination: string): Promise<BackupManifest> {
     const { profiles, paths, clock, appVersion, logger } = this.deps;
     const active = profiles.getActive();
     if (!active) throw new AppError('NOT_FOUND', 'Open a profile before making a backup.');
@@ -100,7 +103,7 @@ export class BackupService {
       } finally {
         plain.close();
       }
-      encryptInPlace(staged, password);
+      if (password !== null) encryptInPlace(staged, password);
       this.validate(staged, password, manifest);
 
       this.ensureSpace(path.dirname(destination), fs.statSync(staged).size);
@@ -118,8 +121,17 @@ export class BackupService {
     }
   }
 
+  /** Whether a file the user chose needs a password. */
+  isEncrypted(file: string): boolean {
+    try {
+      return isEncryptedFile(file);
+    } catch (error) {
+      throw this.translate(error);
+    }
+  }
+
   /** Decrypts and checks a backup without changing anything; returns its manifest. */
-  inspect(file: string, password: string): BackupManifest {
+  inspect(file: string, password: string | null): BackupManifest {
     const work = this.workDir();
     try {
       const copy = this.copyIn(file, work);
@@ -132,7 +144,7 @@ export class BackupService {
   }
 
   /** Full restore into a temporary location, then discarded: proves the backup is restorable. */
-  async testRestore(file: string, password: string): Promise<RestoreTestReport> {
+  async testRestore(file: string, password: string | null): Promise<RestoreTestReport> {
     const work = this.workDir();
     try {
       const prepared = await this.prepare(file, password, work);
@@ -145,7 +157,11 @@ export class BackupService {
   }
 
   /** Restores a backup as a separate new profile; existing profiles are untouched. */
-  async restoreAsNew(file: string, password: string, displayName: string): Promise<ProfileSummary> {
+  async restoreAsNew(
+    file: string,
+    password: string | null,
+    displayName: string,
+  ): Promise<ProfileSummary> {
     const work = this.workDir();
     try {
       const prepared = await this.prepare(file, password, work);
@@ -161,7 +177,7 @@ export class BackupService {
    * Replaces the open profile's data with a backup. A verified copy of the current data is
    * saved first (`pre-restore-*.db` snapshot), and the swap itself is atomic and recoverable.
    */
-  async replaceActive(file: string, password: string): Promise<ProfileSummary> {
+  async replaceActive(file: string, password: string | null): Promise<ProfileSummary> {
     const { profiles, paths, clock, logger } = this.deps;
     const active = profiles.getActive();
     if (!active) throw new AppError('NOT_FOUND', 'Open the profile you want to replace first.');
@@ -185,18 +201,18 @@ export class BackupService {
   /** Copy → validate → strip manifest → decrypt → upgrade schema → final checks. */
   private async prepare(
     file: string,
-    password: string,
+    password: string | null,
     work: string,
   ): Promise<{ staged: string; report: RestoreTestReport }> {
     const copy = this.copyIn(file, work);
     const manifest = this.validate(copy, password);
-    const encrypted = openEncrypted(copy, password);
+    const backup = openBackup(copy, password);
     try {
-      encrypted.exec('DROP TABLE backup_manifest');
+      backup.exec('DROP TABLE backup_manifest');
     } finally {
-      encrypted.close();
+      backup.close();
     }
-    decryptInPlace(copy, password);
+    if (password !== null) decryptInPlace(copy, password);
 
     const db = openDatabase(copy);
     let report: RestoreTestReport;
@@ -229,9 +245,13 @@ export class BackupService {
     return { staged: copy, report };
   }
 
-  /** Opens an encrypted backup and checks everything; returns the manifest. */
-  private validate(file: string, password: string, expected?: BackupManifest): BackupManifest {
-    const db: Db = openEncrypted(file, password);
+  /** Opens a backup and checks everything; returns the manifest. */
+  private validate(
+    file: string,
+    password: string | null,
+    expected?: BackupManifest,
+  ): BackupManifest {
+    const db: Db = openBackup(file, password);
     try {
       if (db.pragma('integrity_check', { simple: true }) !== 'ok') {
         throw new AppError('BACKUP_WRONG_PASSWORD_OR_DAMAGED', 'The backup file is damaged.');

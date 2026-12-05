@@ -4,6 +4,19 @@
 
 Built in stages on `feature/complete-1.0` (design: `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`).
 
+### Everyday fixes
+
+Decisions are in [ADR-0030](docs/DECISIONS/0030-everyday-fixes.md).
+
+- **Fixed:** typing a start or due date showed "This date does not exist", and could save a wrong year such as 0202. A typed date now saves when you press Enter or leave the field.
+- **Due in (days):** set a due date by the number of days from today, in task details and New task.
+- **Rows:** click anywhere on a task or project row to open it.
+- **Task details:** the header and its close button stay in view while you scroll.
+- **Inbox:** it is now with the main links in the sidebar, not in the Projects list.
+- **Copy as Markdown:** "Select tasks" in a task list copies the chosen tasks, with their details and subtasks, for a prompt or a document.
+- **Open at startup:** Settings → Startup opens Katha when Windows starts. It is off by default.
+- **Backup password:** it is now optional. Without one, the backup is not encrypted, and Katha asks you to confirm. Older versions cannot restore such a backup.
+
 ### Stage 2: recurring tasks
 
 - **Repeat a task** daily, weekly (on chosen weekdays), monthly, or yearly, every so many days, weeks, months, or years.

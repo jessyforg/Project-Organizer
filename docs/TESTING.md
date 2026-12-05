@@ -27,7 +27,8 @@ The packaged app cannot be driven by Playwright, because its fuses disable the d
 | Command | What it runs |
 |---|---|
 | `npm test` | Unit, persistence, and component tests (Vitest projects `unit` and `renderer`) |
-| `npm run test:e2e` | Builds the app, then runs Playwright against `out/` |
+| `npm run test:e2e` | Builds the app, then runs Playwright against `out/`; the window stays hidden (`E2E=1`) |
+| `npm run test:e2e:watch` | The same, with the window on the second monitor (`E2E_SHOW=1`) |
 | `npm run check` | Typecheck, lint, format check, unit tests |
 
 ## 3. Test data rules
@@ -111,6 +112,8 @@ The packaged app cannot be driven by Playwright, because its fuses disable the d
 31. Personalisation (L1.4, L6.8, L6.13): 130% text and compact density in a 900×600 window → Today, My tasks (list and table), a project, and Settings do not scroll sideways → the palette is rebound to Ctrl+P after Ctrl+B is refused → restart → Ctrl+P opens it and Ctrl+K does not.
 32. Recurring tasks (ADR-0028): a task due today repeats daily → tomorrow's occurrence appears with a repeat mark → complete today's → skip tomorrow's ("Occurrence skipped.") → a weekly task after completion → completing it makes the next one due in 7 days → the calendar shows upcoming dates → switch Recurring tasks off ("2 repeating tasks kept while off") → no marks, Repeat field, or calendar entries → restart → still off → switch on → nothing is flooded in → no console errors.
 
+The launch check with a screenshot (`test-results/main-screen.png`) is `tests/e2e/launch.spec.ts`, and the everyday fixes of [ADR-0030](DECISIONS/0030-everyday-fixes.md) are in `tests/e2e/everyday.spec.ts`.
+
 All thirty-two workflows are automated: 1–5, 7–9, and 12–15 in `tests/e2e/workflows.spec.ts` and `tests/e2e/app.spec.ts`, 6 in `tests/e2e/backup.spec.ts`, 10–11 and 16–22 in `tests/e2e/notes.spec.ts`, 23 in `tests/e2e/palette.spec.ts`, 24 in `tests/e2e/personal.spec.ts`, 25 in `tests/e2e/milestones.spec.ts`, 26 in `tests/e2e/activity.spec.ts`, 27 in `tests/e2e/table.spec.ts`, 28 in `tests/e2e/fields.spec.ts`, 29 in `tests/e2e/templates.spec.ts`, 30–31 in `tests/e2e/features.spec.ts`, and 32 in `tests/e2e/recurrence.spec.ts`. Recurrence rules (month ends, leap days, intervals) and idempotent generation (restarts, the 60 cap, permanent deletion, completion mode, the switch) are checked in `tests/unit/recurrence.test.ts` and `tests/unit/services/recurrence.test.ts`. Rendering 5,000 tasks with fewer than 60 rows in the page is checked in `tests/renderer/task-table.test.tsx`. Listing an item's activity among 100,000 events (under 50 ms) is checked in `tests/unit/services/activity.test.ts`. The quick switcher's speed (under 100 ms with 5,000 tasks) is checked in `tests/unit/services/switcher.test.ts`. The accessibility scans include the Repeat dialog (weekly, with its preview), the calendar with upcoming repeats, Settings with the Features, Today screen, and Keyboard shortcuts cards (also while a shortcut is recorded with a conflict shown, and with Notes switched off), Today at 130% text and compact density, the command palette in both modes, the icon and cover pickers, a project with an icon, a cover, and favourites, the New milestone dialog, a project with an overdue milestone, Today with milestones and recent activity, a project's and a task's Activity tabs, the task table (also while a cell is being edited), its Columns dialog, the Custom fields dialog, task details with custom fields, the Save as template dialog, the template picker with its preview, the Templates dialog, the open slash menu, the formatting bubble, its link field, the outline, and a note with every callout kind, toggles, and a table, in the editor and the preview.
 
 Some editor behaviour can only be tested end to end: jsdom does not reproduce ProseMirror marking Escape as handled, so the focus-mode Escape check lives in workflow 11, not in a component test. Native file dialogs are replaced in tests by a folder given in `PROJECTFORGE_TEST_DIALOG_DIR` (unpackaged builds only).
@@ -124,6 +127,7 @@ Component tests use the real preload `createApi` over a scripted fake backend (`
 | Backup success, verified by reopening; no readable content in the file | `tests/unit/backup/backup.test.ts`, `tests/e2e/backup.spec.ts` |
 | Wrong password | unit and E2E |
 | Truncated, corrupted, empty, random-bytes files | unit |
+| Backup without a password: saved after a warning, verified, restored; damaged; not a backup | unit and `tests/e2e/everyday.spec.ts` |
 | Encrypted file that is not a backup; missing records (counts differ) | unit |
 | Newer backup format; newer data schema | unit |
 | Interrupted write (no partial file left) | unit (injected failing copy) |

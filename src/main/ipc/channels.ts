@@ -11,11 +11,15 @@ import { writeFileAtomic } from '../notes/attachment-files';
 import { writeNoteMarkdown } from '../notes/markdown-files';
 import type { FileTokens } from './file-tokens';
 import type { ProfileService } from '../profiles/profile-service';
+import type { LoginItem } from '../platform/login-item';
 import type { ProfileServices } from '../services';
+import { tasksToMarkdown } from '../services/task-markdown';
 import type { ChannelImpls } from './handler';
 
 export interface ChannelDeps {
   appInfo: () => AppInfo;
+  /** Opening at startup, held by Windows (ADR-0030). */
+  loginItem: LoginItem;
   profiles: ProfileService;
   /** Services bound to the open profile; throws NOT_FOUND when no profile is open. */
   services: () => ProfileServices;
@@ -57,6 +61,7 @@ function fileNameFor(profileName: string, date: string, extension: string): stri
 export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
   const {
     appInfo,
+    loginItem,
     profiles,
     services: s,
     backups,
@@ -73,6 +78,8 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
   };
   return {
     'app:getInfo': () => appInfo(),
+    'app:getStartup': () => loginItem.get(),
+    'app:setStartup': ({ openAtLogin }) => loginItem.set(openAtLogin),
     'profiles:list': () => profiles.list(),
     'profiles:getActive': () => profiles.getActive(),
     'profiles:create': ({ displayName }) => profiles.create(displayName),
@@ -103,7 +110,12 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
     },
     'backup:chooseFile': async () => {
       const file = await dialogs.openFile(BACKUP_FILTER);
-      return file ? { token: fileTokens.issue(file), fileName: path.basename(file) } : null;
+      if (!file) return null;
+      return {
+        token: fileTokens.issue(file),
+        fileName: path.basename(file),
+        encrypted: backups.isEncrypted(file),
+      };
     },
     'backup:inspect': ({ token, password }) => backups.inspect(fileTokens.resolve(token), password),
     'backup:testRestore': ({ token, password }) =>
@@ -236,6 +248,10 @@ export function createChannelImpls(deps: ChannelDeps): ChannelImpls {
     'notes:archive': ({ id }) => s().notes.archive(id),
     'notes:unarchive': ({ id }) => s().notes.unarchive(id),
     'notes:import': (input) => s().notes.import(input),
+    'tasks:copyMarkdown': ({ ids }) => {
+      clipboard.writeText(tasksToMarkdown(s(), ids));
+      return null;
+    },
     // The saved body goes to the clipboard from here, so the renderer needs no clipboard access.
     'notes:copyMarkdown': ({ id }) => {
       clipboard.writeText(s().notes.get(id).body);

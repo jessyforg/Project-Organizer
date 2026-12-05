@@ -39,7 +39,14 @@ function groupTasks(tasks: Task[], grouping: Grouping): Group[] {
     .filter((g) => g.tasks.length > 0);
 }
 
+/** Select mode: rows are chosen instead of opened and completed (ADR-0030). */
+export interface TaskSelection {
+  chosen: ReadonlySet<string>;
+  toggle: (id: string) => void;
+}
+
 interface Props {
+  selection?: TaskSelection | undefined;
   tasks: Task[];
   grouping: Grouping;
   today: string;
@@ -58,14 +65,17 @@ export function TaskList({
   projects,
   tags,
   label,
+  selection,
 }: Props) {
   const groups = groupTasks(tasks, grouping);
   return (
     <div className="section" aria-label={label}>
       {groups.map((group) => (
         <TaskGroup
-          key={group.key}
+          // Select mode starts with closed groups open, so "Select all" chooses nothing unseen.
+          key={`${group.key}:${selection ? 'select' : 'open'}`}
           group={group}
+          selection={selection}
           today={today}
           separateUndated={separateUndated ?? false}
           projects={projects}
@@ -78,18 +88,20 @@ export function TaskList({
 
 function TaskGroup({
   group,
+  selection,
   today,
   separateUndated,
   projects,
   tags,
 }: {
   group: Group;
+  selection: TaskSelection | undefined;
   today: string;
   separateUndated: boolean;
   projects: Map<string, Project> | undefined;
   tags: Map<string, Tag> | undefined;
 }) {
-  const [expanded, setExpanded] = useState(!group.closed);
+  const [expanded, setExpanded] = useState(!group.closed || selection !== undefined);
   const firstUndated = separateUndated ? group.tasks.findIndex((t) => t.dueDate === null) : -1;
   const listId = `group-${group.key}`;
   return (
@@ -116,6 +128,7 @@ function TaskGroup({
               showDivider={index === firstUndated && index > 0}
               project={projects?.get(task.projectId)}
               tags={tags}
+              selection={selection}
             />
           ))}
         </ul>
@@ -145,7 +158,9 @@ export function TaskRow({
   today,
   project,
   tags,
+  selection,
 }: {
+  selection?: TaskSelection | undefined;
   task: Task;
   today: string;
   project?: Project | undefined;
@@ -159,42 +174,68 @@ export function TaskRow({
     .filter((name): name is string => Boolean(name))
     .sort((a, b) => a.localeCompare(b));
 
+  const main = (
+    <>
+      <span className="task-row__title">{task.title}</span>
+      <span className="task-row__meta">
+        <RepeatBadge task={task} />
+        {project && (
+          <span>
+            <Swatch color={project.color} />
+            {project.name}
+          </span>
+        )}
+        {task.subtaskCount > 0 && (
+          <span>
+            <ListTree aria-hidden />
+            {task.completedSubtaskCount}/{task.subtaskCount} subtasks
+          </span>
+        )}
+        {task.prerequisiteIds.length > 0 && (
+          <span>
+            <Link2 aria-hidden />
+            Waiting on {task.prerequisiteIds.length}
+          </span>
+        )}
+        {tagNames.length > 0 && (
+          <span>
+            <TagIcon aria-hidden />
+            {tagNames.join(', ')}
+          </span>
+        )}
+      </span>
+    </>
+  );
+
+  const selectId = `select-${task.id}`;
   return (
     <li
       className={`task-row${done ? ' task-row--done' : ''}`}
-      aria-current={openTaskId === task.id ? 'true' : undefined}
+      aria-current={!selection && openTaskId === task.id ? 'true' : undefined}
     >
-      <CompleteCheckbox task={task} />
-      <button type="button" className="task-row__main" onClick={() => openTask(task.id)}>
-        <span className="task-row__title">{task.title}</span>
-        <span className="task-row__meta">
-          <RepeatBadge task={task} />
-          {project && (
-            <span>
-              <Swatch color={project.color} />
-              {project.name}
-            </span>
-          )}
-          {task.subtaskCount > 0 && (
-            <span>
-              <ListTree aria-hidden />
-              {task.completedSubtaskCount}/{task.subtaskCount} subtasks
-            </span>
-          )}
-          {task.prerequisiteIds.length > 0 && (
-            <span>
-              <Link2 aria-hidden />
-              Waiting on {task.prerequisiteIds.length}
-            </span>
-          )}
-          {tagNames.length > 0 && (
-            <span>
-              <TagIcon aria-hidden />
-              {tagNames.join(', ')}
-            </span>
-          )}
-        </span>
-      </button>
+      {/* The title's button or label covers the whole row (tasks.css), below the checkbox. */}
+      {selection ? (
+        <>
+          <input
+            id={selectId}
+            type="checkbox"
+            className="task-row__check"
+            checked={selection.chosen.has(task.id)}
+            aria-label={`Select: ${task.title}`}
+            onChange={() => selection.toggle(task.id)}
+          />
+          <label htmlFor={selectId} className="task-row__main">
+            {main}
+          </label>
+        </>
+      ) : (
+        <>
+          <CompleteCheckbox task={task} />
+          <button type="button" className="task-row__main" onClick={() => openTask(task.id)}>
+            {main}
+          </button>
+        </>
+      )}
       <span className="task-row__side">
         <PriorityLabel priority={task.priority} />
         {due && <span className={`due due--${due.state}`}>{due.label}</span>}

@@ -20,7 +20,8 @@ function fromIsoDate(isoDate: string): Date {
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }
 
-function daysBetween(fromIso: string, toIso: string): number {
+/** Whole days from one date to another; negative when the second is earlier. */
+export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((fromIsoDate(toIso).getTime() - fromIsoDate(fromIso).getTime()) / 86_400_000);
 }
 

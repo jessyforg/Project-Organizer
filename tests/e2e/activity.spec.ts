@@ -116,7 +116,8 @@ test('activity: task and project tabs, merged note edits, Today, retention, rest
   await page.getByLabel('Keep activity for').selectOption({ label: '2 years' });
   await app.close();
   ({ page } = await launch(dataDir));
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  // Exact: Today also has a “Due today” heading once the date used above has passed.
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await expect(
     page.getByRole('list', { name: 'Recent activity' }).getByRole('listitem'),
   ).toHaveCount(10);

@@ -48,7 +48,7 @@ import { ProjectMilestones } from '../milestones/ProjectMilestones';
 import { useCreateNote } from '../notes/useCreateNote';
 import { FilterBar, filtersToQuery, type TaskFilters } from '../tasks/FilterBar';
 import { LoadMore, PAGE_SIZE } from '../tasks/LoadMore';
-import { TaskList } from '../tasks/TaskList';
+import { SelectableTaskList } from '../tasks/SelectableTaskList';
 import { TABLE_LIMIT, TaskTable } from '../tasks/TaskTable';
 import { useLookups } from '../tasks/useLookups';
 import { ProjectDialog } from './ProjectDialog';
@@ -415,7 +415,7 @@ function ProjectView({
               </p>
             )}
             {view === 'list' && tasks.data && tasks.data.length > 0 && (
-              <TaskList
+              <SelectableTaskList
                 label={`Tasks in ${project.name}`}
                 tasks={tasks.data}
                 grouping={{ kind: 'statuses', statuses }}
@@ -444,14 +444,17 @@ function ProjectView({
       <CoverBanner value={project.cover} />
       <LooksRow target={looksTarget} onIcon={looks.editIcon} onCover={looks.editCover} />
       <PageHeader
+        // The Inbox is not one of the projects, so it has no path back to them (ADR-0030).
         eyebrow={
-          <>
-            <button type="button" className="link" onClick={() => navigate({ name: 'projects' })}>
-              Projects
-            </button>
-            <ChevronRight aria-hidden width={14} height={14} />
-            <span className="truncate">{project.isInbox ? 'Inbox' : project.name}</span>
-          </>
+          project.isInbox ? undefined : (
+            <>
+              <button type="button" className="link" onClick={() => navigate({ name: 'projects' })}>
+                Projects
+              </button>
+              <ChevronRight aria-hidden width={14} height={14} />
+              <span className="truncate">{project.name}</span>
+            </>
+          )
         }
         // With an icon, the tile above the title shows it; otherwise the colour does.
         leading={project.icon && isOn('looks') ? undefined : <Swatch color={project.color} />}

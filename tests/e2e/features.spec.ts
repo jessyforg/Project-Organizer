@@ -122,7 +122,7 @@ test('features: switched off everywhere, kept, and back unchanged after a restar
   await setAll(page, false);
   await expect(page.getByText('1 note kept while off')).toBeVisible();
   const entries = nav(page).locator('.nav').getByRole('button');
-  await expect(entries).toHaveText(['Today', 'My tasks', 'Projects']);
+  await expect(entries).toHaveText(['Today', 'My tasks', 'Inbox', 'Projects']);
   await expect(nav(page).getByRole('button', { name: 'Trash' })).toBeVisible();
   await expect(nav(page).getByRole('list', { name: 'Favourites' })).toBeHidden();
 

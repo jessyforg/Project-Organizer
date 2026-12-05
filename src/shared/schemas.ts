@@ -21,6 +21,8 @@ import {
   PROGRESS_RULES,
   TEXT_SCALES,
   DENSITIES,
+  DATE_TOO_EARLY,
+  MIN_DATE,
 } from './domain';
 
 /** Input validation for domain operations. Used at the IPC boundary and by forms. */
@@ -46,6 +48,7 @@ function isRealDate(value: string): boolean {
 export const isoDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD.')
+  .refine((value) => value >= MIN_DATE, { message: DATE_TOO_EARLY, abort: true })
   .refine(isRealDate, 'This date does not exist.');
 
 const id = z.uuid();
@@ -147,6 +150,9 @@ export const moveOnBoardSchema = z.strictObject({
   statusId: id,
   beforeTaskId: id.nullable(),
 });
+
+/** Tasks copied together as Markdown, in this order (ADR-0030). */
+export const copyTasksSchema = z.strictObject({ ids: z.array(id).min(1).max(LIMITS.listPageSize) });
 
 export const TASK_SORTS = ['priority', 'due', 'created', 'manual', 'updated', 'completed'] as const;
 export const DUE_FILTERS = ['overdue', 'today', 'upcoming', 'none'] as const;

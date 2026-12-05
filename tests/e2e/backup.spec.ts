@@ -52,7 +52,9 @@ test('backup: export encrypted, test restore, restore into a new profile, JSON e
   await exportDialog.getByLabel('Backup password').fill('short');
   await exportDialog.getByLabel('Repeat the password').fill('short');
   await exportDialog.getByRole('button', { name: 'Choose where to save…' }).click();
-  await expect(exportDialog.getByRole('alert')).toHaveText('Use at least 10 characters.');
+  await expect(exportDialog.getByRole('alert')).toHaveText(
+    'Use at least 10 characters, or leave both fields empty.',
+  );
   await exportDialog.getByLabel('Backup password').fill('a long enough passphrase');
   await exportDialog.getByLabel('Repeat the password').fill('a long enough passphrase');
   await exportDialog.getByRole('button', { name: 'Choose where to save…' }).click();

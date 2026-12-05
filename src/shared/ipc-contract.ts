@@ -43,6 +43,7 @@ import type {
   RestoreTestReport,
   SaveResult,
   SnapshotInfo,
+  StartupState,
   TrashedProfile,
 } from './types';
 
@@ -66,6 +67,8 @@ const passwordSchema = z
   .string()
   .min(BACKUP_PASSWORD_MIN, `Use at least ${BACKUP_PASSWORD_MIN} characters.`)
   .max(1024, 'The password is too long.');
+/** Null restores a backup made without a password (ADR-0030). */
+const restorePasswordSchema = z.string().min(1).max(1024).nullable();
 const tokenSchema = z.uuid();
 const snapshotNameSchema = z.string().regex(/^[0-9A-Za-z.-]{1,120}$/, 'Unknown snapshot.');
 
@@ -75,6 +78,8 @@ const snapshotNameSchema = z.string().regex(/^[0-9A-Za-z.-]{1,120}$/, 'Unknown s
  */
 export const ipcContract = {
   'app:getInfo': s.emptySchema,
+  'app:getStartup': s.emptySchema,
+  'app:setStartup': z.strictObject({ openAtLogin: z.boolean() }),
   'profiles:list': s.emptySchema,
   'profiles:getActive': s.emptySchema,
   'profiles:create': z.strictObject({ displayName: profileNameSchema }),
@@ -86,21 +91,22 @@ export const ipcContract = {
   'profiles:deletePermanently': z.strictObject({ id: profileIdSchema }),
   'profiles:snapshots': z.strictObject({ id: profileIdSchema }),
   'profiles:restoreSnapshot': z.strictObject({ id: profileIdSchema, name: snapshotNameSchema }),
-  'backup:export': z.strictObject({ password: passwordSchema }),
+  // Null, never an empty string, asks for an unencrypted backup (ADR-0030).
+  'backup:export': z.strictObject({ password: passwordSchema.nullable() }),
   'backup:chooseFile': s.emptySchema,
-  'backup:inspect': z.strictObject({ token: tokenSchema, password: z.string().min(1).max(1024) }),
+  'backup:inspect': z.strictObject({ token: tokenSchema, password: restorePasswordSchema }),
   'backup:testRestore': z.strictObject({
     token: tokenSchema,
-    password: z.string().min(1).max(1024),
+    password: restorePasswordSchema,
   }),
   'backup:restoreAsNew': z.strictObject({
     token: tokenSchema,
-    password: z.string().min(1).max(1024),
+    password: restorePasswordSchema,
     displayName: profileNameSchema,
   }),
   'backup:replaceActive': z.strictObject({
     token: tokenSchema,
-    password: z.string().min(1).max(1024),
+    password: restorePasswordSchema,
   }),
   'export:json': s.emptySchema,
   'settings:get': s.emptySchema,
@@ -147,6 +153,7 @@ export const ipcContract = {
   'tasks:move': s.moveTaskSchema,
   'tasks:reorder': s.reorderTaskSchema,
   'tasks:moveOnBoard': s.moveOnBoardSchema,
+  'tasks:copyMarkdown': s.copyTasksSchema,
   'milestones:list': s.projectIdSchema,
   'milestones:listAll': s.emptySchema,
   'milestones:inRange': s.milestoneRangeSchema,
@@ -228,6 +235,8 @@ export type IpcParsedRequest<C extends IpcChannel> = z.output<(typeof ipcContrac
 
 export interface IpcResponses {
   'app:getInfo': AppInfo;
+  'app:getStartup': StartupState;
+  'app:setStartup': StartupState;
   'profiles:list': ProfileSummary[];
   'profiles:getActive': ProfileSummary | null;
   'profiles:create': ProfileSummary;
@@ -290,6 +299,7 @@ export interface IpcResponses {
   'tasks:move': { task: Task; removedDependencies: number; removedFieldValues: number };
   'tasks:reorder': Task;
   'tasks:moveOnBoard': TaskUpdateResult;
+  'tasks:copyMarkdown': null;
   'milestones:list': Milestone[];
   'milestones:listAll': Milestone[];
   'milestones:inRange': MilestoneEntry[];

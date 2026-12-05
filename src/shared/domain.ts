@@ -97,6 +97,11 @@ export interface Project {
   progressSkipped: ProgressRule;
 }
 
+/** The dates a date field accepts. An earlier year means it is still being typed (ADR-0030). */
+export const MIN_DATE = '1900-01-01';
+export const MAX_DATE = '9999-12-31';
+export const DATE_TOO_EARLY = 'Use a year from 1900 onwards.';
+
 export const PROGRESS_RULES = ['exclude', 'done'] as const;
 export type ProgressRule = (typeof PROGRESS_RULES)[number];
 

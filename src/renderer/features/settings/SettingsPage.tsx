@@ -29,6 +29,7 @@ import { TodayPanel } from './TodayPanel';
 import { ProfileSettings } from '../profiles/ProfileSettings';
 import { ACCENT_PALETTES } from '@shared/palettes';
 import { AboutPanel } from './AboutPanel';
+import { StartupPanel } from './StartupPanel';
 import { TagsPanel } from './TagsPanel';
 
 const RETENTION_LABEL: Record<ActivityRetention, string> = {
@@ -208,6 +209,7 @@ export function SettingsPage({
           </div>
         </fieldset>
       </section>
+      <StartupPanel />
       <TagsPanel />
       <section className="panel settings-card" aria-labelledby="activity-heading">
         <div className="settings-card__intro">

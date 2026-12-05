@@ -4,6 +4,8 @@
  */
 export const IPC_CHANNELS = [
   'app:getInfo',
+  'app:getStartup',
+  'app:setStartup',
   'profiles:list',
   'profiles:getActive',
   'profiles:create',
@@ -66,6 +68,7 @@ export const IPC_CHANNELS = [
   'tasks:move',
   'tasks:reorder',
   'tasks:moveOnBoard',
+  'tasks:copyMarkdown',
   'milestones:list',
   'milestones:listAll',
   'milestones:inRange',

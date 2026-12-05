@@ -327,6 +327,8 @@
 /* Details panel */
 .details {
   position: relative;
+  /* Fields reached with Tab stop below the panel's sticky header. */
+  scroll-padding-top: 64px;
   width: var(--details-width);
   min-height: 0;
   overflow-y: auto;

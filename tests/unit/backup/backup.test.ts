@@ -122,6 +122,68 @@ function tmpEntries(paths: { tmp: string }): string[] {
   return fs.existsSync(paths.tmp) ? fs.readdirSync(paths.tmp) : [];
 }
 
+describe('BackupService: backups without a password (ADR-0030)', () => {
+  it('writes a verified, readable backup that restores with no password', async () => {
+    const t = await setup();
+    const manifest = await t.backups.exportActive(null, t.backupFile);
+    expect(t.backups.isEncrypted(t.backupFile)).toBe(false);
+    expect(fs.readFileSync(t.backupFile).includes(Buffer.from(SECRET_TITLE))).toBe(true);
+    expect(t.backups.inspect(t.backupFile, null)).toEqual(manifest);
+
+    const before = fs.readFileSync(t.backupFile);
+    const report = await t.backups.testRestore(t.backupFile, null);
+    expect(report.counts).toEqual(manifest.counts);
+    const restored = await t.backups.restoreAsNew(t.backupFile, null, 'Copy');
+    await t.profiles.switchTo(restored.id);
+    expect(
+      t
+        .services()
+        .tasks.list()
+        .map((task) => task.title),
+    ).toContain(SECRET_TITLE);
+    // The user's file is never changed, and no copies are left behind.
+    expect(fs.readFileSync(t.backupFile).equals(before)).toBe(true);
+    expect(tmpEntries(t.paths)).toEqual([]);
+  });
+
+  it('replaces the open profile from one', async () => {
+    const t = await setup();
+    await t.backups.exportActive(null, t.backupFile);
+    t.services().tasks.create({ title: 'Added after the backup' });
+    await t.backups.replaceActive(t.backupFile, null);
+    expect(
+      t
+        .services()
+        .tasks.list()
+        .map((task) => task.title),
+    ).not.toContain('Added after the backup');
+  });
+
+  it('still encrypts when a password is given, and then needs it', async () => {
+    const t = await setup();
+    await t.backups.exportActive(PASSWORD, t.backupFile);
+    expect(t.backups.isEncrypted(t.backupFile)).toBe(true);
+    expect(await codeOf(() => t.backups.inspect(t.backupFile, null))).toBe(
+      'BACKUP_WRONG_PASSWORD_OR_DAMAGED',
+    );
+  });
+
+  it('rejects a damaged one, and a database that is not a backup', async () => {
+    const t = await setup();
+    await t.backups.exportActive(null, t.backupFile);
+    fs.truncateSync(t.backupFile, 8192);
+    expect(await codeOf(() => t.backups.inspect(t.backupFile, null))).toBe(
+      'BACKUP_WRONG_PASSWORD_OR_DAMAGED',
+    );
+    const other = path.join(tempDir(), 'other.pfbackup');
+    const db = openDatabase(other);
+    db.exec('CREATE TABLE things (id INTEGER)');
+    db.close();
+    makeStandalone(other);
+    expect(await codeOf(() => t.backups.inspect(other, null))).toBe('BACKUP_INVALID');
+  });
+});
+
 describe('BackupService: export and inspect', () => {
   it('writes an encrypted backup with no readable content and an accurate manifest', async () => {
     const t = await setup();

@@ -22,7 +22,7 @@ A free, local-first Windows desktop application for organising projects, tasks, 
 - Markdown notes in projects and folders, edited visually or as Markdown, with a safe preview, tags, and search. A notes library and a separate note view with focus mode. Notes can be archived, duplicated, copied, exported as `.md` files, and imported from them; right-click a note or folder for its actions.
 - Colour themes: light, dark, or match Windows, with six primary colours and three background tones, all checked for readable contrast. Tags can be renamed, recoloured, and deleted in Settings.
 - Trash for tasks and projects with 30-day recovery.
-- Password-encrypted backups with a test restore, automatic daily copies, and JSON export.
+- Backups, encrypted with a password if you choose one, with a test restore, automatic daily copies, and JSON export.
 - Light and dark themes and keyboard shortcuts (press Ctrl+/ in the app to see them).
 
 ## Installing
@@ -67,7 +67,7 @@ Backups made by ProjectForge (`.pfbackup`) restore in Katha unchanged.
 - Each profile's `snapshots` folder holds verified automatic copies: one per day for the last 7 days, plus copies made before app updates and before restores.
 - Logs are in `logs\` and contain no task, note, or profile content.
 
-**Live data is not encrypted on disk.** Anyone who can sign in to your Windows account can read it. Backups you create in Settings → Backup and restore are encrypted with a password you choose; JSON exports are not encrypted.
+**Live data is not encrypted on disk.** Anyone who can sign in to your Windows account can read it. Backups you create in Settings → Backup and restore are encrypted if you give them a password; backups without one, and JSON exports, are not encrypted.
 
 ## If something goes wrong
 
@@ -96,15 +96,16 @@ npm ci
 
 `npm ci` also downloads the Electron binary (the `postinstall` script runs `install-electron`). Dependency install scripts are restricted by the `allowScripts` list in `package.json`.
 
-| Command            | Purpose                                                 |
-| ------------------ | ------------------------------------------------------- |
-| `npm run dev`      | Run the app with hot reload                             |
-| `npm run build`    | Build main, preload, and renderer into `out/`           |
-| `npm start`        | Run the built app                                       |
-| `npm test`         | Unit, persistence, and component tests                  |
-| `npm run test:e2e` | Build, then run end-to-end and accessibility tests      |
-| `npm run check`    | Typecheck, lint, format check, and unit/component tests |
-| `npm run package`  | Build the Windows installer into `release/`             |
+| Command                  | Purpose                                                                    |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `npm run dev`            | Run the app with hot reload                                                |
+| `npm run build`          | Build main, preload, and renderer into `out/`                              |
+| `npm start`              | Run the built app                                                          |
+| `npm test`               | Unit, persistence, and component tests                                     |
+| `npm run test:e2e`       | Build, then run end-to-end and accessibility tests, with the window hidden |
+| `npm run test:e2e:watch` | The same, with the window on the second monitor                            |
+| `npm run check`          | Typecheck, lint, format check, and unit/component tests                    |
+| `npm run package`        | Build the Windows installer into `release/`                                |
 
 If you run commands from inside an editor's extension or task runner and Electron starts as plain Node (errors such as `bad option: --remote-debugging-port`), unset `ELECTRON_RUN_AS_NODE`.
 

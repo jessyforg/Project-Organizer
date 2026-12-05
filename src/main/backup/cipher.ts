@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import Database from 'better-sqlite3-multiple-ciphers';
 import type { Db } from '../db/connection';
 import { AppError, sqliteErrorCode } from '../errors';
@@ -33,6 +34,33 @@ export function openEncrypted(file: string, password: string): Db {
     }
     throw error;
   }
+}
+
+/** Every unencrypted SQLite file starts with these bytes; an encrypted one starts with its salt. */
+const SQLITE_HEADER = Buffer.from('SQLite format 3\0', 'latin1');
+
+/** Whether a backup file is encrypted. Anything that is not a plain database counts as encrypted. */
+export function isEncryptedFile(file: string): boolean {
+  const header = Buffer.alloc(SQLITE_HEADER.length);
+  const fd = fs.openSync(file, 'r');
+  try {
+    fs.readSync(fd, header, 0, header.length, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+  return !header.equals(SQLITE_HEADER);
+}
+
+/** Opens a backup: with its password, or with null when it was made without one (ADR-0030). */
+export function openBackup(file: string, password: string | null): Db {
+  if (password !== null) return openEncrypted(file, password);
+  if (isEncryptedFile(file)) {
+    throw new AppError(
+      'BACKUP_WRONG_PASSWORD_OR_DAMAGED',
+      'This backup needs a password, or the file is damaged.',
+    );
+  }
+  return new Database(file, { fileMustExist: true });
 }
 
 /** Encrypts a plain, self-contained database file in place. */

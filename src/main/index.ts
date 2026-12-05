@@ -7,9 +7,11 @@ import { BackupService } from './backup/backup-service';
 import { openDatabase, type Db } from './db/connection';
 import { migrate } from './db/migrator';
 import { appMigrations } from './db/migrations/app';
+import { windowMode } from './e2e-window';
 import { AppError } from './errors';
 import { registerIpcHandlers } from './ipc/handler';
 import { createFileLogger, type Logger } from './platform/logger';
+import { createLoginItem } from './platform/login-item';
 import { createAppPaths, resolveDataRoot } from './platform/paths';
 import { ProfileRegistry } from './profiles/profile-registry';
 import { ProfileService } from './profiles/profile-service';
@@ -42,6 +44,11 @@ protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 app.enableSandbox();
+
+const mainWindowMode = windowMode(process.env, app.isPackaged);
+// A window that is never shown drops to about one frame a second, and tests wait for frames
+// before every click. Chromium reads switches only before the app is ready.
+if (mainWindowMode === 'hidden') app.commandLine.appendSwitch('disable-frame-rate-limit');
 
 let mainWindow: BrowserWindow | null = null;
 let appDb: Db | null = null;
@@ -140,6 +147,7 @@ async function start(): Promise<void> {
         electronVersion: process.versions.electron,
         dataDirectory: paths.root,
       }),
+      loginItem: createLoginItem(app),
       profiles: service,
       services: () => createProfileServices({ db: service.activeDb(), clock, newId: randomUUID }),
       backups: new BackupService({
@@ -162,6 +170,7 @@ async function start(): Promise<void> {
   mainWindow = createMainWindow(
     path.join(__dirname, '../preload/index.js'),
     devServerUrl ?? `${APP_ORIGIN}/index.html`,
+    mainWindowMode,
   );
   mainWindow.on('closed', () => {
     mainWindow = null;

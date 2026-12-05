@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, shell, type Session } from 'electron';
+import { app, BrowserWindow, dialog, screen, shell, type Session } from 'electron';
+import { watchBounds, type WindowMode } from './e2e-window';
 import type { Logger } from './platform/logger';
 import { isSafeExternalUrl, isTrustedOrigin } from './security';
 
@@ -34,10 +35,21 @@ export function hardenAllWebContents(logger: Logger, devServerUrl?: string): voi
   });
 }
 
-export function createMainWindow(preloadPath: string, startUrl: string): BrowserWindow {
+const WINDOW_SIZE = { width: 1280, height: 800 };
+
+/**
+ * The main window, shown once its page is ready; end-to-end tests can keep it hidden or put it on
+ * the second monitor (ADR-0030). Call it only after `app.whenReady()`, which `screen` needs.
+ */
+export function createMainWindow(
+  preloadPath: string,
+  startUrl: string,
+  mode: WindowMode,
+): BrowserWindow {
   const window = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    ...(mode === 'watch'
+      ? watchBounds(screen.getAllDisplays(), screen.getPrimaryDisplay(), WINDOW_SIZE)
+      : WINDOW_SIZE),
     minWidth: 900,
     minHeight: 600,
     show: false,
@@ -51,9 +63,15 @@ export function createMainWindow(preloadPath: string, startUrl: string): Browser
       allowRunningInsecureContent: false,
       devTools: !app.isPackaged,
       spellcheck: false,
+      // Chromium slows timers and animation in windows that are not in view, as in tests.
+      backgroundThrottling: mode === 'normal',
     },
   });
-  window.once('ready-to-show', () => window.show());
+  window.once('ready-to-show', () => {
+    if (mode === 'normal') window.show();
+    // Without taking the focus from whatever is being typed on the other monitor.
+    if (mode === 'watch') window.showInactive();
+  });
   guardUnsavedChanges(window);
   void window.loadURL(startUrl);
   return window;

@@ -7,7 +7,8 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { PRIORITIES, type Priority } from '@shared/domain';
+import { MAX_DATE, MIN_DATE, PRIORITIES, type Priority } from '@shared/domain';
+import { DueInDays } from '../components/DateFields';
 import { Dialog } from '../components/ui';
 import { useLookups } from '../features/tasks/useLookups';
 import { PRIORITY_LABEL } from '../lib/format';
@@ -158,10 +159,13 @@ export function QuickAddForm({
             id={`${id}-due`}
             className="input"
             type="date"
+            min={MIN_DATE}
+            max={MAX_DATE}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
           />
         </div>
+        <DueInDays value={dueDate || null} onChange={setDueDate} whileTyping />
       </div>
       <div className="dialog__actions">
         <button type="button" className="btn" onClick={onDone}>

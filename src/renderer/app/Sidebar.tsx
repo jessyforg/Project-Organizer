@@ -115,22 +115,27 @@ export const Sidebar = forwardRef<HTMLInputElement, { profile: ProfileSummary }>
       {PRIMARY.map((group, index) => (
         <div key={index} className="nav">
           {group.filter((entry) => !entry.feature || isOn(entry.feature)).map(item)}
+          {/* With the planning views, not the projects: it only collects loose tasks (ADR-0030). */}
+          {index === 0 && inbox && (
+            <button
+              type="button"
+              className="nav__item"
+              aria-current={route.name === 'project' && route.id === inbox.id ? 'page' : undefined}
+              onClick={() => navigate({ name: 'project', id: inbox.id })}
+              {...projectMenu.bind(inbox, 'Inbox')}
+            >
+              {inbox.icon && isOn('looks') ? (
+                <ItemIcon value={inbox.icon} />
+              ) : (
+                <Inbox aria-hidden />
+              )}
+              <span className="nav__label">Inbox</span>
+            </button>
+          )}
         </div>
       ))}
       <div className="sidebar__projects" aria-label="Projects list">
         <p className="sidebar__group">Projects</p>
-        {inbox && (
-          <button
-            type="button"
-            className="nav__item"
-            aria-current={route.name === 'project' && route.id === inbox.id ? 'page' : undefined}
-            onClick={() => navigate({ name: 'project', id: inbox.id })}
-            {...projectMenu.bind(inbox, 'Inbox')}
-          >
-            {inbox.icon && isOn('looks') ? <ItemIcon value={inbox.icon} /> : <Inbox aria-hidden />}
-            <span className="nav__label">Inbox</span>
-          </button>
-        )}
         {others.map((p) => (
           <button
             key={p.id}

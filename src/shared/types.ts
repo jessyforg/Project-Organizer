@@ -16,7 +16,13 @@ export interface AppInfo {
   dataDirectory: string;
 }
 
-/** What a backup file says about itself (stored inside the encrypted file). */
+/** Whether Katha opens when the user signs in to Windows; unavailable in development builds. */
+export interface StartupState {
+  available: boolean;
+  openAtLogin: boolean;
+}
+
+/** What a backup file says about itself (stored inside the file, encrypted when it is). */
 export interface BackupInfo {
   format: string;
   formatVersion: number;
@@ -50,4 +56,6 @@ export type SaveResult = { saved: false } | { saved: true; fileName: string };
 export interface ChosenFile {
   token: string;
   fileName: string;
+  /** False for a backup made without a password (ADR-0030). */
+  encrypted: boolean;
 }

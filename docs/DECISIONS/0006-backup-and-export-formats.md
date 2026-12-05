@@ -41,7 +41,7 @@ Verified in Electron 44.5.1 and Node 24, and guarded permanently by `tests/unit/
 ## Phase 5 implementation (2026-10-17)
 
 - **Backup file** (`.pfbackup`): one SQLCipher v4-compatible encrypted SQLite file containing the profile's tables plus a `backup_manifest` row (format, format version, app version, schema version, profile ID and name, creation time, per-table counts, and plain-language lists of what is included and omitted).
-- **Passwords** reach SQLite only as bytes through the driver's `key()`/`rekey()` methods, never as SQL text. Minimum length 10 (checked in the UI and at the IPC boundary). Not stored, logged, or remembered.
+- **Passwords** reach SQLite only as bytes through the driver's `key()`/`rekey()` methods, never as SQL text. Optional since [ADR-0030](0030-everyday-fixes.md); when given, minimum length 10 (checked in the UI and at the IPC boundary). Not stored, logged, or remembered.
 - **Export**: online backup of the open database → single-file copy → manifest → encrypt → verify → write to `<destination>.partial` → verify the written file → rename. Free disk space is checked first; a full disk or interrupted write leaves no partial file.
 - **Validation** on every read: decrypts, `integrity_check`, manifest present and valid, format and schema not newer than this app, `user_version` equals the manifest, row counts equal the manifest, no broken references.
 - **Restore** always works on a copy in `tmp/`: validate → drop the manifest → decrypt → upgrade the schema if the backup is older → integrity and reference checks. Then:

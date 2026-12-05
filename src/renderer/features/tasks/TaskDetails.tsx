@@ -7,6 +7,7 @@ import { useNavigation } from '../../app/navigation';
 import { useToast } from '../../app/toasts';
 import { Tabs } from '../../components/Tabs';
 import { useFeatures } from '../../app/features';
+import { DateField, DueInDays } from '../../components/DateFields';
 import { TagPicker } from '../../components/TagPicker';
 import { ConfirmDialog, ErrorNotice, Loading } from '../../components/ui';
 import { CATEGORY_LABEL, formatTimestamp, plural, PRIORITY_LABEL } from '../../lib/format';
@@ -191,26 +192,17 @@ function TaskEditor({ task }: { task: Task }) {
             ))}
           </select>
         </div>
-        <div className="field">
-          <label htmlFor={`${id}-start`}>Start date</label>
-          <input
-            id={`${id}-start`}
-            className="input"
-            type="date"
-            value={task.startDate ?? ''}
-            onChange={(e) => void update({ startDate: e.target.value || null })}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={`${id}-due`}>Due date</label>
-          <input
-            id={`${id}-due`}
-            className="input"
-            type="date"
-            value={task.dueDate ?? ''}
-            onChange={(e) => void update({ dueDate: e.target.value || null })}
-          />
-        </div>
+        <DateField
+          label="Start date"
+          value={task.startDate}
+          onSave={(startDate) => update({ startDate })}
+        />
+        <DateField
+          label="Due date"
+          value={task.dueDate}
+          onSave={(dueDate) => update({ dueDate })}
+        />
+        <DueInDays value={task.dueDate} onChange={(dueDate) => update({ dueDate })} />
       </div>
 
       <div className="field">

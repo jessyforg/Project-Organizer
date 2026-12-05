@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run test:e2e)",
+      "Bash(npm run test:e2e:watch)",
+      "Bash(npx playwright test:*)",
+      "Bash(npm install:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)"
+    ]
+  }
+}
