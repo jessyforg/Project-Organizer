@@ -100,6 +100,12 @@ const PREFERENCE_DEFAULTS = {
   textScale: 100,
   density: 'standard',
   shortcuts: {},
+  notifications: {
+    windows: true,
+    overdueSummary: false,
+    overdueTime: '09:00',
+    defaultTime: '09:00',
+  },
 };
 
 describe('Appearance settings', () => {
