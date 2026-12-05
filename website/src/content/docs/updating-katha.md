@@ -8,7 +8,7 @@ Katha never goes online, so there is no automatic updater. You update by hand.
 
 ## Update steps
 
-1. **Make a backup first.** In the app, Settings → Backup and restore → **Create backup…**. Keep the file somewhere outside the app's folder.
+1. **Make a backup first** (see [Backups and your data](/docs/backups-and-your-data)). In the app, Settings → Backup and restore → **Create backup…**. Keep the file somewhere outside the app's folder.
 2. **Close Katha.** If it is running in the tray, quit it from the tray menu.
 3. **Run the new `Katha-Setup.exe`** from the [latest release](https://github.com/jessyforg/Project-Organizer/releases/latest). Keep the same installation folder. It replaces the program files and does not touch your data.
 4. **Start Katha.** When a profile opens, the app upgrades its data to the new format by itself. Before upgrading, it saves a verified copy in the profile's `snapshots` folder.

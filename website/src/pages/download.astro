@@ -23,8 +23,12 @@ const requirements = [
     {
       release && (
         <p class="text-muted mt-4">
-          Released {release.date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })} ·{' '}
-          <a href={release.pageUrl}>Release notes</a>
+          Released{' '}
+          <time datetime={release.date.toISOString().slice(0, 10)}>
+            {release.date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })}
+          </time>{' '}
+          ·{' '}
+          <a href={release.pageUrl} class="underline">Release notes</a>
         </p>
       )
     }
@@ -40,7 +44,7 @@ const requirements = [
       <li>macOS: Not available yet</li>
       <li>Linux: Not available yet</li>
     </ul>
-    <p class="mt-4">Want one of them? <a href={SITE.issuesUrl}>Tell us on GitHub</a>.</p>
+    <p class="mt-4">Want one of them? <a href={SITE.issuesUrl} class="underline">Tell us on GitHub</a>.</p>
   </section>
 
   <section class="bg-sheet mt-6 rounded-3xl p-6 sm:p-8">
@@ -54,7 +58,7 @@ const requirements = [
     <h2 id="smartscreen" class="text-2xl font-bold">"Windows protected your PC"</h2>
     <p class="mt-4">
       Windows may show this warning when you run the installer. It appears because the installer is not code-signed, and
-      signing costs money every year. The source code is open on <a href={SITE.repoUrl}>GitHub</a> if you want to check it.
+      signing costs money every year. The source code is open on <a href={SITE.repoUrl} class="underline">GitHub</a> if you want to check it.
     </p>
     <ol class="mt-4 list-decimal space-y-1 pl-6">
       <li>Select <strong>More info</strong>.</li>

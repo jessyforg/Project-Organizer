@@ -44,6 +44,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const outDir = new URL('../src/content/changelog/', import.meta.url);
 
   const entries = parseChangelog(readFileSync(source, 'utf8'), repoUrl);
+  // A format drift (e.g. a renamed heading style) must fail the build, not ship an empty changelog.
+  if (entries.length === 0) {
+    throw new Error('split-changelog: no entries parsed from CHANGELOG.md; did the heading format change?');
+  }
   // Clear first so a removed release doesn't linger as a stale page.
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });

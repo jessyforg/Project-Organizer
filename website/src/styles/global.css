@@ -23,6 +23,21 @@
   }
 }
 
+/* Tells the browser both schemes are supported, so scrollbars and form controls match dark mode. */
+:root {
+  color-scheme: light dark;
+}
+
+/* The two logo images swap with the colour scheme: the dark mark is for dark backgrounds. */
+@media (prefers-color-scheme: dark) {
+  .dark-hide {
+    display: none;
+  }
+  .dark-show {
+    display: block;
+  }
+}
+
 @layer base {
   body {
     @apply bg-canvas font-sans text-ink antialiased;

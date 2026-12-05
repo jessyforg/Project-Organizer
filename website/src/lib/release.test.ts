@@ -8,7 +8,11 @@ const fixture = {
   html_url: 'https://github.com/jessyforg/Project-Organizer/releases/tag/v1.0.0',
   assets: [
     { name: 'source.zip', size: 10, browser_download_url: 'https://example.com/source.zip' },
-    { name: 'Katha Setup 1.0.0.exe', size: 103179264, browser_download_url: 'https://example.com/Katha%20Setup%201.0.0.exe' },
+    {
+      name: 'Katha Setup 1.0.0.exe',
+      size: 103179264,
+      browser_download_url: 'https://example.com/Katha%20Setup%201.0.0.exe',
+    },
     { name: 'latest.yml', size: 5, browser_download_url: 'https://example.com/latest.yml' },
   ],
 };
@@ -29,7 +33,13 @@ describe('pickRelease', () => {
   it('works with the real asset name Katha-Setup.exe, in any case', () => {
     const r = pickRelease({
       ...fixture,
-      assets: [{ name: 'Katha-Setup.EXE', size: 113737340, browser_download_url: 'https://example.com/k.exe' }],
+      assets: [
+        {
+          name: 'Katha-Setup.EXE',
+          size: 113737340,
+          browser_download_url: 'https://example.com/k.exe',
+        },
+      ],
     });
     expect(r?.fileName).toBe('Katha-Setup.EXE');
     expect(r?.sizeBytes).toBe(113737340);
@@ -47,6 +57,15 @@ describe('fetchLatestRelease', () => {
 
   it('returns null when fetch rejects', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await fetchLatestRelease('a/b')).toBeNull();
+  });
+
+  it('returns null when the request times out (AbortError)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new DOMException('The operation was aborted', 'AbortError')),
+    );
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await fetchLatestRelease('a/b')).toBeNull();
   });

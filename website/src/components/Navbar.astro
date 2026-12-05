@@ -8,7 +8,8 @@ const isCurrent = (href: string) => !href.includes('#') && path.replace(/\/$/, '
 ---
 
 <header class="bg-sheet border-b border-black/10 dark:border-white/10">
-  <nav aria-label="Main" class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+  <nav aria-label="Main" class="mx-auto max-w-5xl">
+    <div class="flex items-center justify-between gap-4 px-4 py-3">
     <a href="/" class="text-ink flex items-center gap-2 text-lg font-bold no-underline">
       <img src="/katha-mark.svg" alt="" width="28" height="28" class="block dark-hide" />
       <img src="/katha-mark-dark.svg" alt="" width="28" height="28" class="hidden dark-show" />
@@ -43,9 +44,10 @@ const isCurrent = (href: string) => !href.includes('#') && path.replace(/\/$/, '
         Menu
       </button>
     </div>
-  </nav>
+    </div>
 
-  <ul id="mobile-menu" hidden class="mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-4 md:hidden!">
+    <!-- Inside the "Main" nav landmark so screen readers treat it as part of the same navigation. -->
+    <ul id="mobile-menu" hidden class="flex flex-col gap-3 px-4 pb-4 md:hidden!">
     {
       NAV_LINKS.map((l) => (
         <li>
@@ -59,20 +61,9 @@ const isCurrent = (href: string) => !href.includes('#') && path.replace(/\/$/, '
         </li>
       ))
     }
-  </ul>
+    </ul>
+  </nav>
 </header>
-
-<style is:global>
-  /* The two mark images swap with the colour scheme: the dark mark is for dark backgrounds. */
-  @media (prefers-color-scheme: dark) {
-    .dark-hide {
-      display: none;
-    }
-    .dark-show {
-      display: block;
-    }
-  }
-</style>
 
 <script>
   // Toggle the mobile menu and keep aria-expanded in sync for screen readers.
@@ -82,5 +73,13 @@ const isCurrent = (href: string) => !href.includes('#') && path.replace(/\/$/, '
     const open = button.getAttribute('aria-expanded') === 'true';
     button.setAttribute('aria-expanded', String(!open));
     if (menu) menu.hidden = open;
+  });
+  // If the window grows past the md breakpoint, the desktop links take over: reset the toggle so
+  // it does not say "expanded" for a menu that is no longer shown.
+  window.matchMedia('(min-width: 48rem)').addEventListener('change', (e) => {
+    if (e.matches) {
+      button?.setAttribute('aria-expanded', 'false');
+      if (menu) menu.hidden = true;
+    }
   });
 </script>

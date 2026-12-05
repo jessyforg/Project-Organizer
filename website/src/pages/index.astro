@@ -97,7 +97,7 @@ const stack = [
       {
         shots.map((s) => (
           <figure>
-            <Screenshot light={s.src} alt={s.alt} />
+            <Screenshot light={s.src} alt={s.alt} sizes="(min-width: 768px) 50vw, 100vw" />
             <figcaption class="text-muted mt-3">{s.caption}</figcaption>
           </figure>
         ))

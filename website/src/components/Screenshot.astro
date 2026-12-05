@@ -7,12 +7,13 @@ interface Props {
   dark?: ImageMetadata;
   alt: string;
   eager?: boolean;
+  // Tells the browser how wide the image will be, so it picks the right file. Override for narrower layouts.
+  sizes?: string;
 }
-const { light, dark, alt, eager = false } = Astro.props;
+const { light, dark, alt, eager = false, sizes = '(min-width: 1152px) 1100px, 100vw' } = Astro.props;
 
 // Several widths let phones download a small file while desktops get a sharp one.
 const WIDTHS = [480, 800, 1200];
-const sizes = '(min-width: 1152px) 1100px, 100vw';
 
 async function build(src: ImageMetadata) {
   const variants = await Promise.all(WIDTHS.map((width) => getImage({ src, width, format: 'webp' })));

@@ -33,7 +33,7 @@ const { title, description, wide = false } = Astro.props;
       Skip to content
     </a>
     <Navbar />
-    <main id="main" class:list={['mx-auto w-full flex-1 px-4 py-8', wide ? 'max-w-6xl' : 'max-w-5xl']}>
+    <main id="main" tabindex="-1" class:list={['focus:outline-none', 'mx-auto w-full flex-1 px-4 py-8', wide ? 'max-w-6xl' : 'max-w-5xl']}>
       <slot />
     </main>
     <Footer />
