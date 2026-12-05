@@ -1,0 +1,21 @@
+# Redeploys the website when a GitHub release is published, so the Download page
+# (which reads the latest release at build time) picks up the new installer.
+# It only calls a Vercel Deploy Hook. Create the hook in Vercel (Project Settings ->
+# Git -> Deploy Hooks) and save its URL as the repo secret VERCEL_DEPLOY_HOOK
+# (GitHub repo -> Settings -> Secrets and variables -> Actions).
+name: Deploy website
+
+on:
+  release:
+    types: [published]
+
+# The job never touches the repo, so it gets no token permissions.
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl --fail --silent --show-error -X POST "$HOOK"
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
