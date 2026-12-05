@@ -1,8 +1,131 @@
 ---
-// Home page placeholder; the real landing page replaces it in a later task.
+// Home page: what Katha is, its features, how to start, and who made it. Every claim comes from the README and CHANGELOG.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import DownloadButton from '../components/DownloadButton.astro';
+import Screenshot from '../components/Screenshot.astro';
+import Section from '../components/Section.astro';
+import FeatureCard from '../components/FeatureCard.astro';
+import { SITE, DEVELOPER_LINKS } from '../site';
+import { fetchLatestRelease } from '../lib/release';
+
+import todayLight from '../assets/screenshots/01-today-light.png';
+import todayDark from '../assets/screenshots/06-today-dark.png';
+import taskDetails from '../assets/screenshots/04-task-details-light.png';
+import note from '../assets/screenshots/05-note-light.png';
+import board from '../assets/screenshots/07-board-dark.png';
+import calendar from '../assets/screenshots/08-calendar-dark.png';
+import palette from '../assets/screenshots/09-command-palette-dark.png';
+
+// The release is fetched at build time; with none, the button shows "Coming soon".
+const release = await fetchLatestRelease(SITE.repo);
+
+const features = [
+  { title: 'Projects and tasks', text: 'Projects with folders, tags and progress, and tasks with subtasks, priorities, dates and dependencies.' },
+  { title: 'Notes', text: 'Markdown notes in projects and folders, edited visually or as Markdown, with tags and search.' },
+  { title: 'Board and calendar', text: 'A Kanban board for each project, and a calendar of due dates by month, week or day.' },
+  { title: 'Reminders and notifications', text: 'Reminders on tasks with a due date, Windows notifications, and a tray icon so they arrive when the window is closed.' },
+  { title: 'Backups and trash', text: 'Deleted tasks and projects stay in the trash for 30 days, and backups can be encrypted with a password.' },
+  { title: 'Themes, shortcuts and command palette', text: 'Light and dark themes, keyboard shortcuts for common actions, and a command palette to jump anywhere.' },
+];
+
+const steps = [
+  'Download and install Katha. It installs for your user and needs no administrator rights.',
+  'Create a profile. Each profile is a separate file on your computer.',
+  'Organise your projects, tasks and notes.',
+];
+
+const shots = [
+  { src: board, alt: 'The Kanban board of a project, with tasks in columns.', caption: 'Board: drag tasks between columns.' },
+  { src: calendar, alt: 'The calendar showing tasks on their due dates.', caption: 'Calendar: see due dates by month, week or day.' },
+  { src: note, alt: 'A Markdown note open in the visual editor.', caption: 'Notes: write visually or in Markdown.' },
+  { src: taskDetails, alt: 'The task details panel beside a task list.', caption: 'Task details: dates, subtasks and reminders in one panel.' },
+  { src: palette, alt: 'The command palette open over a project.', caption: 'Command palette: jump to anything from the keyboard.' },
+];
+
+const stack = [
+  { name: 'Electron', why: 'Lets one person build and maintain the whole Windows app in JavaScript.' },
+  { name: 'React and TypeScript', why: 'One language across every layer, with types to catch mistakes early.' },
+  { name: 'SQLite (better-sqlite3-multiple-ciphers)', why: 'A reliable local database in one file per profile, with encryption for backups.' },
+  { name: 'TipTap', why: 'A proven editor for notes, instead of a hand-written one.' },
+  { name: 'Zod', why: 'Checks data at the boundary between the window and the database.' },
+  { name: 'Vitest and Playwright', why: 'Automated tests, from small units up to the running app.' },
+];
 ---
 
-<BaseLayout title="Home" description="Katha is a Windows desktop app for organising projects.">
-  <h1 class="text-4xl font-bold">Katha</h1>
+<BaseLayout
+  title="Free project organiser for Windows"
+  description="Katha is a free project organiser for Windows. No account, no subscription, and it works offline."
+  wide
+>
+  <section class="py-8 text-center sm:py-12">
+    <h1 class="mx-auto max-w-3xl text-4xl font-bold sm:text-5xl">Your projects, tasks, and notes, on your computer.</h1>
+    <p class="text-muted mx-auto mt-4 max-w-2xl text-lg sm:text-xl">
+      Katha is a free project organiser for Windows. No account, no subscription, and it works offline.
+    </p>
+    <div class="mt-8 flex flex-wrap items-start justify-center gap-4">
+      <DownloadButton release={release} size="lg" />
+      <a href="/docs" class="border-ink/30 text-ink rounded-full border px-8 py-4 text-lg font-bold no-underline hover:border-current">
+        Read the docs
+      </a>
+    </div>
+    <div class="mt-10 text-left">
+      <Screenshot light={todayLight} dark={todayDark} alt="Katha's Today dashboard, listing tasks due today across projects." eager />
+    </div>
+  </section>
+
+  <Section id="problem" title="Your plans stay with you">
+    <p class="max-w-prose text-lg">
+      Most project tools live in the cloud. They want an account and a subscription, and they keep your plans on someone
+      else's server. Katha keeps everything in a file on your own PC.
+    </p>
+  </Section>
+
+  <Section id="features" title="What you can do">
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {features.map((f) => <FeatureCard title={f.title}>{f.text}</FeatureCard>)}
+    </ul>
+  </Section>
+
+  <Section title="How it works">
+    <ol class="max-w-prose list-decimal space-y-3 pl-6 text-lg">
+      {steps.map((s) => <li>{s}</li>)}
+    </ol>
+  </Section>
+
+  <Section title="A look inside">
+    <div class="grid gap-8 md:grid-cols-2">
+      {
+        shots.map((s) => (
+          <figure>
+            <Screenshot light={s.src} alt={s.alt} />
+            <figcaption class="text-muted mt-3">{s.caption}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Section title="Built with" intro="Choices that keep Katha small, local and maintainable by one person.">
+    <ul class="grid gap-4 sm:grid-cols-2">
+      {
+        stack.map((t) => (
+          <li class="bg-sheet rounded-3xl p-5">
+            <h3 class="font-bold">{t.name}</h3>
+            <p class="text-muted mt-1">{t.why}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-6"><a href={SITE.repoUrl}>Read the source on GitHub</a></p>
+  </Section>
+
+  <Section title="About the developer">
+    <div class="bg-sheet rounded-3xl p-6 sm:p-8">
+      <p class="text-xl font-bold">Jester Perez</p>
+      <p class="mt-2 max-w-prose">IT graduate who designed and built Katha, from the database to the installer.</p>
+      <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+        {DEVELOPER_LINKS.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      </ul>
+    </div>
+  </Section>
 </BaseLayout>

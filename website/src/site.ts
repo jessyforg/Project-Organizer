@@ -16,3 +16,6 @@ export const NAV_LINKS: { href: string; label: string }[] = [
   { href: '/changelog', label: 'Changelog' },
   { href: '/faq', label: 'FAQ' },
 ];
+
+// Links shown in "About the developer". To add another (LinkedIn, portfolio...), add an entry here and the page picks it up.
+export const DEVELOPER_LINKS: { href: string; label: string }[] = [{ href: 'https://github.com/jessyforg', label: 'GitHub' }];
