@@ -1,8 +1,10 @@
 # Changelog
 
-## 1.0.0 — Everything left, plus feature preferences (unreleased, in progress)
+## 1.0.0 — Everything left, plus feature preferences (2026-12-05, first public release)
 
 Built in stages on `feature/complete-1.0` (design: `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`).
+
+- **Installer name:** the installer is now always `Katha-Setup.exe`, without the version, so `github.com/jessyforg/Project-Organizer/releases/latest/download/Katha-Setup.exe` always downloads the newest release.
 
 ### Stage 3: reminders, notifications, and the tray
 

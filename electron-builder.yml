@@ -24,6 +24,10 @@ win:
     - target: nsis
       arch: [x64]
 nsis:
+  # A fixed name (no version, no spaces) so the permanent link
+  # github.com/jessyforg/Project-Organizer/releases/latest/download/Katha-Setup.exe
+  # always downloads the newest release.
+  artifactName: Katha-Setup.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

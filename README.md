@@ -9,7 +9,7 @@ A free, local-first Windows desktop application for organising projects, tasks, 
 
 ## Status
 
-**Version 0.9.0 (MVP plus notes with visual editing, slash commands, links, mentions, images and files, folders, and archiving; a command palette and quick switcher; favourites, icons, and covers; milestones; an activity log; a task table; custom fields; project templates; Kanban board; calendar; colour themes), not yet publicly released.** See the [changelog](CHANGELOG.md) for what it does, the [release checklist](docs/RELEASE_CHECKLIST.md) for what was verified and what remains before a public release, and the [roadmap](docs/ROADMAP.md).
+**Version 1.0.0, the first public release:** everything in 0.9.0 (notes, a command palette, milestones, an activity log, a task table, custom fields, templates, a Kanban board, a calendar, and colour themes), plus recurring tasks, reminders and notifications, running in the tray, and feature preferences. See the [changelog](CHANGELOG.md) for what it does, the [release checklist](docs/RELEASE_CHECKLIST.md) for what was verified and what remains before a public release, and the [roadmap](docs/ROADMAP.md).
 
 ## Features
 
@@ -27,7 +27,7 @@ A free, local-first Windows desktop application for organising projects, tasks, 
 
 ## Installing
 
-Run `Katha Setup <version>.exe` from `release/` (or from wherever it was shared). It installs for the current user only and does not need administrator rights. The installer is not code-signed, so Windows SmartScreen may show "Windows protected your PC": choose **More info**, then **Run anyway**.
+Download the newest installer from **[github.com/jessyforg/Project-Organizer/releases/latest/download/Katha-Setup.exe](https://github.com/jessyforg/Project-Organizer/releases/latest/download/Katha-Setup.exe)** (or run `Katha-Setup.exe` from `release/` after building it). It installs for the current user only and does not need administrator rights. The installer is not code-signed, so Windows SmartScreen may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 Uninstalling (Settings → Apps in Windows) removes the program but keeps your data folder, so reinstalling brings your profiles back.
 
@@ -37,7 +37,7 @@ There is no automatic updater (the app never goes online). To update:
 
 1. **Make a backup first** (recommended): in the app, Settings → Backup and restore → **Create backup…**. Keep the file somewhere outside the app's folder.
 2. **Close Katha.**
-3. **Run the new `Katha Setup <version>.exe`.** Keep the same installation folder. It replaces the program files; your data folder is not touched.
+3. **Run the new `Katha-Setup.exe`.** Keep the same installation folder. It replaces the program files; your data folder is not touched.
 4. **Start Katha.** When a profile opens, the app upgrades its data to the new format by itself. Before upgrading, it saves a verified copy in the profile's `snapshots` folder.
 5. **Check the version** in Settings → About.
 
