@@ -1,5 +1,5 @@
 ---
-// Docs page shell: a sidebar of every guide on desktop, a collapsible "On this page" list on mobile.
+// Docs page shell: a sidebar of every guide on desktop, a collapsible "All guides" list on mobile.
 // Both lists come from the same data so they cannot drift apart.
 import { getCollection } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
@@ -19,7 +19,7 @@ const guides = (await getCollection('docs')).sort((a, b) => a.data.order - b.dat
   <div class="grid gap-6 md:grid-cols-[14rem_1fr]">
     <!-- Mobile: closed by default so the guide itself is first on small screens. -->
     <details class="bg-sheet rounded-3xl p-4 md:hidden">
-      <summary class="cursor-pointer font-bold">On this page</summary>
+      <summary class="cursor-pointer font-bold">All guides</summary>
       <ul class="mt-3 space-y-2">
         {
           guides.map((g) => (
