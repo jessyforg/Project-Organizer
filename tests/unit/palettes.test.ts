@@ -44,6 +44,16 @@ const SURFACE_TOKENS = [
 const INK_TOKENS = ['--ink', '--ink-muted', '--ink-faint'];
 
 describe('Colour palettes (ADR-0015)', () => {
+  it.each(['light', 'dark'] as const)('%s: the sheet stands out from the canvas', (mode) => {
+    // A visible but quiet step: content sits on sheets over a tinted canvas (ADR-0031). Dark
+    // sheets also have a faint outline, so their step can be smaller.
+    const least = mode === 'light' ? 1.12 : 1.08;
+    for (const surface of SURFACES) {
+      const t = paletteTokens('blue', surface, mode);
+      expect([surface, contrast(t['--bg']!, t['--surface']!) >= least]).toEqual([surface, true]);
+    }
+  });
+
   it.each(['light', 'dark'] as const)(
     'blue and cool repeat the %s defaults in tokens.css',
     (mode) => {
@@ -69,6 +79,9 @@ describe('Colour palettes (ADR-0015)', () => {
     }
     check('--accent-ink', '--accent');
     check('--accent-ink', '--accent-hover');
+    // The main action is ink on ink, the same in every palette (ADR-0031).
+    check('--primary-ink', '--primary');
+    check('--primary-ink', '--primary-hover');
     expect(failures).toEqual([]);
   });
 });

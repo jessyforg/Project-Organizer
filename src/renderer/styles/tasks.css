@@ -191,8 +191,6 @@
   color: var(--ink-faint);
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* ---------- Filter bar ---------- */
@@ -249,8 +247,6 @@
   color: var(--ink-faint);
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .task-details__title {
@@ -466,8 +462,6 @@
   color: var(--ink-faint);
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .facts dd {

@@ -533,8 +533,6 @@ img.ProseMirror-separator {
   color: var(--callout-label, var(--accent-text));
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* In the editor the label is drawn by CSS, so it is not part of the text. */

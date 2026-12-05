@@ -1,5 +1,5 @@
 /*
- * Design tokens (ADR-0011). Palette: cool steel neutrals with "temper blue" for actions and
+ * Design tokens (ADR-0011, ADR-0031: sheets on a tinted canvas, ink-black main actions). Palette: cool steel neutrals with "temper blue" for actions and
  * focus. The one expressive element is the heat scale, borrowed from the colours of hot steel,
  * used only for task priority (always paired with a text label).
  *
@@ -11,17 +11,17 @@
   color-scheme: light;
 
   /* Neutrals */
-  --bg: #f4f5f7;
+  --bg: #e8eeeb;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-hover: #f0f2f5;
-  --surface-sunken: #e9ecf0;
-  --track: #e3e7ec;
+  --surface-hover: #f1f4f2;
+  --surface-sunken: #eef2f0;
+  --track: #e1e7e4;
   --ink: #171b21;
   --ink-muted: #4a515c;
   --ink-faint: #5b6370;
-  --line: #e1e4e9;
-  --line-strong: #c6ccd5;
+  --line: #e3e8e5;
+  --line-strong: #c6cfcb;
 
   /* Action and focus: temper blue */
   --accent: #2a5aa6;
@@ -88,9 +88,9 @@
 
   /* Shape and depth */
   --radius-sm: 4px;
-  --radius-control: 6px;
-  --radius-panel: 10px;
-  --radius-dialog: 12px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --radius-dialog: 20px;
   --control-height: 32px;
   --shadow-sm: 0 1px 2px rgb(20 28 40 / 6%);
   --shadow-md: 0 4px 12px rgb(20 28 40 / 10%), 0 1px 3px rgb(20 28 40 / 8%);
@@ -106,23 +106,30 @@
   --sidebar-width: 240px;
   --details-width: 400px;
   --page-width: 1040px;
+
+  /* The main action: ink on ink, the same whatever the primary colour (ADR-0031). */
+  --primary: #15191c;
+  --primary-hover: #2d3439;
+  --primary-ink: #ffffff;
+  --radius-sheet: 20px;
+  --shadow-sheet: 0 1px 2px rgb(20 28 40 / 4%), 0 10px 30px rgb(20 28 40 / 6%);
 }
 
 /* Dark theme values, shared by the system preference and the explicit choice. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #14171c;
-    --surface: #1b1f26;
-    --surface-raised: #222731;
-    --surface-hover: #252b35;
-    --surface-sunken: #11141a;
-    --track: #313845;
+    --bg: #0e1113;
+    --surface: #181c1f;
+    --surface-raised: #20252a;
+    --surface-hover: #232a2e;
+    --surface-sunken: #13171a;
+    --track: #2f363b;
     --ink: #e6e9ee;
     --ink-muted: #b6bdc8;
     --ink-faint: #9aa3b0;
-    --line: #2c323c;
-    --line-strong: #434b58;
+    --line: #283035;
+    --line-strong: #3f474d;
     --accent: #7ea4e6;
     --accent-hover: #9ab8ee;
     --accent-ink: #0f1622;
@@ -145,22 +152,26 @@
     --shadow-md: 0 4px 12px rgb(0 0 0 / 40%);
     --shadow-overlay: 0 16px 40px rgb(0 0 0 / 55%);
     --backdrop: rgb(0 0 0 / 55%);
+    --primary: #e7ece9;
+    --primary-hover: #ffffff;
+    --primary-ink: #121517;
+    --shadow-sheet: 0 0 0 1px rgb(255 255 255 / 4%);
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #14171c;
-  --surface: #1b1f26;
-  --surface-raised: #222731;
-  --surface-hover: #252b35;
-  --surface-sunken: #11141a;
-  --track: #313845;
+  --bg: #0e1113;
+  --surface: #181c1f;
+  --surface-raised: #20252a;
+  --surface-hover: #232a2e;
+  --surface-sunken: #13171a;
+  --track: #2f363b;
   --ink: #e6e9ee;
   --ink-muted: #b6bdc8;
   --ink-faint: #9aa3b0;
-  --line: #2c323c;
-  --line-strong: #434b58;
+  --line: #283035;
+  --line-strong: #3f474d;
   --accent: #7ea4e6;
   --accent-hover: #9ab8ee;
   --accent-ink: #0f1622;
@@ -183,6 +194,10 @@
   --shadow-md: 0 4px 12px rgb(0 0 0 / 40%);
   --shadow-overlay: 0 16px 40px rgb(0 0 0 / 55%);
   --backdrop: rgb(0 0 0 / 55%);
+  --primary: #e7ece9;
+  --primary-hover: #ffffff;
+  --primary-ink: #121517;
+  --shadow-sheet: 0 0 0 1px rgb(255 255 255 / 4%);
 }
 
 /* Compact density (L6.13): tighter spacing and rows, the same text size. */

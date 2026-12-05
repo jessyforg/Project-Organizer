@@ -4,6 +4,14 @@
 
 Built in stages on `feature/complete-1.0` (design: `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`).
 
+### A lighter look
+
+- **Sheets on a soft canvas:** pages and task details sit on rounded sheets over a tinted background, and the sidebar sits on the background itself ([ADR-0031](docs/DECISIONS/0031-sheets-and-ink.md)).
+- **Black for the main action:** the main button of each screen and dialog, selected filters, and the logo are ink-black (light in dark mode). Your primary colour still marks selection, focus, and links.
+- **Rounder controls:** buttons, search fields, filters, and view switches are pills.
+- **Labels in sentence case**, without capitals.
+- **Backgrounds:** the cool, neutral, and warm tones were redrawn for the canvas, still checked for contrast in light and dark.
+
 ### Everyday fixes
 
 Decisions are in [ADR-0030](docs/DECISIONS/0030-everyday-fixes.md).

@@ -82,8 +82,6 @@
   margin: var(--space-3) 0 var(--space-1);
   color: var(--ink-muted);
   font-size: var(--text-xs);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
 .template-preview h3:first-child {

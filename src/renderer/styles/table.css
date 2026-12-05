@@ -75,7 +75,6 @@
   font-size: var(--text-xs);
   font-weight: 700;
   text-align: left;
-  text-transform: uppercase;
   letter-spacing: 0.03em;
   cursor: pointer;
 }

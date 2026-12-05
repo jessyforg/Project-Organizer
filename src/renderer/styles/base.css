@@ -10,6 +10,12 @@ body,
   height: 100%;
 }
 
+/* Thin scrollbars, so they sit inside the rounded sheets (ADR-0031). */
+html {
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
 body {
   margin: 0;
   background: var(--bg);

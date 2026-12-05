@@ -236,13 +236,18 @@ test('notes: the formatting bubble formats a selection, turns blocks, and adds l
   const bubble = page.getByRole('toolbar', { name: 'Selection formatting' });
   await expect(bubble).toHaveCount(0);
 
-  // Double-clicking a word selects it; the bubble appears above it, inside the window.
+  // Double-clicking a word selects it; the bubble appears inside the window, covering neither the
+  // text nor the editor's toolbar. On the first line it goes below the text (ADR-0031).
   await body.getByText('Hello brave world').dblclick({ position: { x: 60, y: 8 } });
   await expect(bubble).toBeVisible();
-  const word = await body.getByText('Hello brave world').boundingBox();
-  const box = await bubble.boundingBox();
-  expect(box!.y + box!.height).toBeLessThanOrEqual(word!.y + 1);
-  expect(box!.x).toBeGreaterThanOrEqual(0);
+  const word = (await body.getByText('Hello brave world').boundingBox())!;
+  const box = (await bubble.boundingBox())!;
+  const toolbar = (await page
+    .getByRole('toolbar', { name: 'Formatting', exact: true })
+    .boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(word.y + word.height - 1);
+  expect(box.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height);
+  expect(box.x).toBeGreaterThanOrEqual(0);
 
   await bubble.getByRole('button', { name: 'Bold (Ctrl+B)' }).click();
   await expect(bubble.getByRole('button', { name: 'Bold (Ctrl+B)' })).toHaveAttribute(

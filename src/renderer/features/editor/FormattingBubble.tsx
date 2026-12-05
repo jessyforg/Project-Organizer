@@ -89,7 +89,9 @@ export function FormattingBubble({ editor }: { editor: Editor }) {
   const [options] = useState(() => ({
     placement: 'top' as const,
     offset: 8,
-    flip: {},
+    // Kept within the text, so it never covers the editor's toolbar: on a first line it goes
+    // below the selection instead. Sideways fit is left to shift.
+    flip: { boundary: editor.view.dom, crossAxis: false },
     shift: { padding: 8 },
     onHide: () => setMode('tools'),
   }));

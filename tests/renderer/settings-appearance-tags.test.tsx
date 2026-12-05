@@ -99,7 +99,7 @@ describe('Settings → Appearance', () => {
     const secondary = screen.getByRole('radiogroup', { name: 'Secondary colour' });
     await userEvent.click(within(secondary).getByRole('radio', { name: 'Warm' }));
     expect(root.dataset['surface']).toBe('warm');
-    expect(root.style.getPropertyValue('--bg')).toBe('#f6f4f0');
+    expect(root.style.getPropertyValue('--bg')).toBe('#eeeae3');
     await waitFor(() =>
       expect(backend.callsTo('settings:update')).toEqual([{ accent: 'teal' }, { surface: 'warm' }]),
     );
@@ -141,7 +141,7 @@ describe('resetPalette', () => {
   it('removes a profile palette, so the stylesheet’s defaults apply again', () => {
     applyPalette('rose', 'warm', 'dark');
     const root = document.documentElement;
-    expect(root.style.getPropertyValue('--bg')).toBe('#191613');
+    expect(root.style.getPropertyValue('--bg')).toBe('#12100d');
     resetPalette();
     expect(root.style.getPropertyValue('--bg')).toBe('');
     expect(root.style.getPropertyValue('--focus-ring')).toBe('');
