@@ -36,3 +36,52 @@
     outline-offset: 2px;
   }
 }
+
+/* Small prose styles for rendered Markdown (changelog, docs). Written by hand to avoid the typography plugin dependency. */
+@layer components {
+  .prose {
+    @apply leading-relaxed;
+    overflow-wrap: anywhere;
+  }
+  .prose > * + * {
+    @apply mt-4;
+  }
+  .prose h2 {
+    @apply mt-8 text-2xl font-bold;
+  }
+  .prose h3 {
+    @apply mt-6 text-xl font-bold;
+  }
+  .prose h4 {
+    @apply mt-4 text-lg font-bold;
+  }
+  .prose ul,
+  .prose ol {
+    @apply pl-6;
+  }
+  .prose ul {
+    @apply list-disc;
+  }
+  .prose ol {
+    @apply list-decimal;
+  }
+  .prose li + li {
+    @apply mt-1;
+  }
+  /* Underlined so links are not identified by colour alone. */
+  .prose a {
+    @apply text-accent underline;
+  }
+  .prose code {
+    @apply bg-canvas rounded px-1.5 py-0.5 text-[0.9em];
+  }
+  .prose pre {
+    @apply bg-canvas overflow-x-auto rounded-2xl p-4;
+  }
+  .prose pre code {
+    @apply bg-transparent p-0;
+  }
+  .prose blockquote {
+    @apply text-muted border-l-4 pl-4;
+  }
+}
