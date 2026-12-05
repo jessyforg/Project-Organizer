@@ -18,6 +18,7 @@ import { SearchService } from './search';
 import { FeatureUsageService } from './features';
 import { RecurrenceService } from './recurrence';
 import { ReminderService } from './reminders';
+import { NotificationService } from './notifications';
 import { SettingsService } from './settings';
 import { StatusService } from './statuses';
 import { SwitcherService } from './switcher';
@@ -51,6 +52,7 @@ export interface ProfileServices {
   settings: SettingsService;
   recurrence: RecurrenceService;
   reminders: ReminderService;
+  notifications: NotificationService;
   features: FeatureUsageService;
   dashboard: DashboardService;
 }
@@ -79,6 +81,7 @@ export function createProfileServices(ctx: ServiceContext): ProfileServices {
     settings: new SettingsService(ctx),
     recurrence: new RecurrenceService(ctx),
     reminders: new ReminderService(ctx),
+    notifications: new NotificationService(ctx),
     features: new FeatureUsageService(ctx),
     dashboard: new DashboardService(ctx),
   };

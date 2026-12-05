@@ -5,6 +5,7 @@ import {
   DASHBOARD_SECTIONS,
   DENSITIES,
   normaliseSections,
+  NOTIFICATION_DEFAULTS,
   SURFACES,
   TEXT_SCALES,
   THEMES,
@@ -12,7 +13,7 @@ import {
 } from '@shared/domain';
 import { featureSwitchesSchema, isFeatureOn } from '@shared/features';
 import { RecurrenceService } from './recurrence';
-import { storedSectionsSchema, taskTablesSchema } from '@shared/schemas';
+import { notificationPrefsSchema, storedSectionsSchema, taskTablesSchema } from '@shared/schemas';
 import { shortcutOverridesSchema } from '@shared/shortcuts';
 import { nowIso, type ServiceContext } from './context';
 
@@ -35,6 +36,7 @@ const SETTINGS = {
   textScale: { schema: z.union(TEXT_SCALES.map((n) => z.literal(n))), fallback: 100 },
   density: { schema: z.enum(DENSITIES), fallback: 'standard' },
   shortcuts: { schema: shortcutOverridesSchema, fallback: {} },
+  notifications: { schema: notificationPrefsSchema, fallback: NOTIFICATION_DEFAULTS },
 } as const satisfies Record<keyof ProfileSettings, { schema: z.ZodType; fallback: unknown }>;
 
 type Key = keyof ProfileSettings;
@@ -73,6 +75,7 @@ export class SettingsService {
       textScale: read('textScale'),
       density: read('density'),
       shortcuts: read('shortcuts'),
+      notifications: read('notifications'),
     };
   }
 

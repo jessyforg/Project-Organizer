@@ -401,6 +401,14 @@ export const reminderRuleSchema = z.strictObject({
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time such as 09:00.'),
 });
 
+const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time such as 09:00.');
+export const notificationPrefsSchema = z.strictObject({
+  windows: z.boolean(),
+  overdueSummary: z.boolean(),
+  overdueTime: localTime,
+  defaultTime: localTime,
+});
+
 export const setRepeatSchema = z.strictObject({
   taskId: id,
   rule: recurrenceRuleSchema.nullable(),

@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import { render } from '@testing-library/react';
-import type { ProfileSettings, Project, Task, WorkflowStatus } from '../../src/shared/domain';
+import {
+  NOTIFICATION_DEFAULTS,
+  type ProfileSettings,
+  type Project,
+  type Task,
+  type WorkflowStatus,
+} from '../../src/shared/domain';
 import type { IpcChannel } from '../../src/shared/ipc-channels';
 import type { Result } from '../../src/shared/result';
 import { createApi } from '../../src/preload/api';
@@ -37,6 +43,7 @@ export const SETTINGS_DEFAULTS: ProfileSettings = {
   textScale: 100,
   density: 'standard',
   shortcuts: {},
+  notifications: NOTIFICATION_DEFAULTS,
 };
 
 const DEFAULTS: Partial<Record<IpcChannel, unknown>> = {

@@ -40,6 +40,12 @@ export const FEATURES = [
     description: 'Repeat tasks on a schedule or after completion',
   },
   {
+    id: 'reminders',
+    group: 'Planning',
+    label: 'Reminders and notifications',
+    description: 'Reminders before due dates, in Windows and in Katha',
+  },
+  {
     id: 'activity',
     group: 'Tracking',
     label: 'Activity',

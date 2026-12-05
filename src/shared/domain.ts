@@ -119,6 +119,35 @@ export interface Reminder extends ReminderRule {
   outcome: 'shown' | 'missed' | 'suppressed' | null;
 }
 
+/** An entry in the notification centre (L3.6). */
+export interface AppNotification {
+  id: string;
+  kind: 'reminder' | 'overdue' | 'missed';
+  priority: 'normal' | 'high';
+  taskId: string | null;
+  title: string;
+  body: string;
+  createdAt: string;
+  /** Set only when Windows confirmed it showed the notification. */
+  shownAt: string | null;
+  readAt: string | null;
+}
+
+/** Notification preferences (L3.6); times are local, as HH:MM. */
+export interface NotificationPrefs {
+  windows: boolean;
+  overdueSummary: boolean;
+  overdueTime: string;
+  defaultTime: string;
+}
+
+export const NOTIFICATION_DEFAULTS: NotificationPrefs = {
+  windows: true,
+  overdueSummary: false,
+  overdueTime: '09:00',
+  defaultTime: '09:00',
+};
+
 export interface Task {
   id: string;
   projectId: string;
@@ -370,6 +399,7 @@ export interface ProfileSettings {
   density: Density;
   /** Rebound shortcuts; a missing action uses its default (L6.8). */
   shortcuts: ShortcutOverrides;
+  notifications: NotificationPrefs;
 }
 
 export const DASHBOARD_SECTIONS = [

@@ -4,6 +4,7 @@ import {
   ACTIVITY_RETENTION_DAYS,
   DENSITIES,
   normaliseSections,
+  NOTIFICATION_DEFAULTS,
   TEXT_SCALES,
   SURFACES,
   THEMES,
@@ -73,6 +74,7 @@ const DEFAULTS: Appearance = {
   textScale: 100,
   density: 'standard',
   shortcuts: {},
+  notifications: NOTIFICATION_DEFAULTS,
 };
 
 export function SettingsPage({

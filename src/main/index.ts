@@ -2,7 +2,22 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserWindow } from 'electron';
-import { app, clipboard, dialog, ipcMain, Menu, protocol, session, shell } from 'electron';
+import {
+  app,
+  clipboard,
+  dialog,
+  ipcMain,
+  Menu,
+  Notification,
+  powerMonitor,
+  protocol,
+  session,
+  shell,
+} from 'electron';
+import { currentZone } from '@shared/local-time';
+import { ReminderScheduler } from './reminder-scheduler';
+import { fireDue, NotificationService } from './services/notifications';
+import { SettingsService } from './services/settings';
 import { BackupService } from './backup/backup-service';
 import { openDatabase, type Db } from './db/connection';
 import { migrate } from './db/migrator';
@@ -129,6 +144,34 @@ async function start(): Promise<void> {
       logger.error('recurrence.failed', error);
     }
   }, RECURRENCE_INTERVAL_MS);
+
+  // Reminders (L3.5, ADR-0029): checked every 30 seconds and when the computer wakes.
+  const liveToasts = new Set<Notification>();
+  const profileCtx = () => ({ db: service.activeDb(), clock, newId: randomUUID });
+  const scheduler = new ReminderScheduler({
+    check: () => (service.getActive() ? fireDue(profileCtx(), clock(), currentZone()) : null),
+    windowsOn: () => new SettingsService(profileCtx()).get().notifications.windows,
+    notify: (notice, onShown) => {
+      if (!Notification.isSupported()) return;
+      const toast = new Notification({ title: notice.title, body: notice.body });
+      // Kept until closed: a collected notification no longer reports its click.
+      liveToasts.add(toast);
+      toast.once('close', () => liveToasts.delete(toast));
+      toast.once('show', onShown);
+      toast.on('click', () => {
+        if (!mainWindow) return;
+        mainWindow.show();
+        mainWindow.focus();
+        if (notice.taskId) mainWindow.webContents.send('app:openTask', notice.taskId);
+      });
+      toast.show();
+    },
+    markShown: (id) => new NotificationService(profileCtx()).markShown(id),
+    onError: (error) => logger.error('reminders.failed', error),
+  });
+  scheduler.start();
+  powerMonitor.on('resume', () => scheduler.runOnce());
+  powerMonitor.on('unlock-screen', () => scheduler.runOnce());
 
   const csp = contentSecurityPolicy(devServerUrl);
   hardenSession(session.defaultSession, csp, devServerUrl);
