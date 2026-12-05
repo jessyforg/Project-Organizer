@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  // Used for canonical URLs; change it once the real domain is known.
-  site: 'https://katha.vercel.app',
+  // The live address, used for canonical links. Change it if the site moves to its own domain.
+  site: 'https://katha-kappa.vercel.app',
   vite: { plugins: [tailwindcss()] },
 });

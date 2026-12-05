@@ -1,5 +1,6 @@
 ---
-// Top navigation: fixed to the top of the window, logo left, links in the middle, Download right.
+// Top navigation: a floating glass bar fixed near the top of the window, logo left, links in the middle,
+// Download right. The page shows through it, blurred.
 // On phones the links move into a full-screen menu; only that toggle needs JavaScript.
 import { NAV_LINKS } from '../site';
 
@@ -10,12 +11,12 @@ const current = path.replace(/\/$/, '');
 const isCurrent = (href: string) => !href.includes('#') && (current === href || current.startsWith(href + '/'));
 ---
 
-<header class="nav bg-canvas border-line fixed inset-x-0 top-0 z-20 h-(--nav) border-b">
-  <div class="wrap relative flex h-full items-center justify-between gap-6">
+<header class="nav fixed inset-x-0 top-0 z-20 h-(--nav) pt-3 max-sm:pt-2">
+  <div class="wrap glass relative flex h-14 items-center justify-between gap-6 rounded-full pr-2 pl-5 max-sm:h-12 max-sm:pr-1 max-sm:pl-4">
     <!-- Hidden until focused, so keyboard users can jump past the navbar. It appears over the logo, not beside it. -->
     <a
       href="#main"
-      class="bg-ink text-canvas sr-only rounded-full px-4 py-2 no-underline focus:not-sr-only focus:absolute focus:top-1/2 focus:left-0 focus:z-30 focus:-translate-y-1/2"
+      class="bg-ink text-canvas sr-only rounded-full px-4 py-2 no-underline focus:not-sr-only focus:absolute focus:top-1/2 focus:left-2 focus:z-30 focus:-translate-y-1/2"
     >
       Skip to content
     </a>
@@ -59,12 +60,12 @@ const isCurrent = (href: string) => !href.includes('#') && (current === href || 
     </div>
   </div>
 
-  <!-- The phone menu: a full-screen sheet under the bar. Its own labelled nav landmark. -->
+  <!-- The phone menu: a full-screen sheet behind the floating bar (-z-10). Its own labelled nav landmark. -->
   <nav
     id="mobile-menu"
     aria-label="Main"
     hidden
-    class="bg-canvas fixed inset-x-0 top-(--nav) bottom-0 overflow-y-auto md:hidden!"
+    class="bg-canvas fixed inset-0 -z-10 overflow-y-auto pt-[calc(var(--nav)+16px)] md:hidden!"
   >
     <ul class="wrap flex flex-col pt-4">
       {
@@ -86,6 +87,41 @@ const isCurrent = (href: string) => !href.includes('#') && (current === href || 
     </ul>
   </nav>
 </header>
+
+<style>
+  /*
+    The glass: a see-through version of the page colour, with whatever scrolls underneath blurred.
+    A light top edge and a soft shadow lift it off the page. Browsers without backdrop-filter, and
+    people who ask for less transparency, get the solid page colour instead, so text stays readable.
+  */
+  .glass {
+    background: color-mix(in srgb, var(--color-canvas) 62%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.5),
+      0 10px 30px -12px rgb(22 24 29 / 0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    .glass {
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.06),
+        0 10px 30px -12px rgb(0 0 0 / 0.6);
+    }
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    .glass {
+      background: var(--color-canvas);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background: var(--color-canvas);
+      backdrop-filter: none;
+    }
+  }
+</style>
 
 <script>
   // Toggle the phone menu and keep aria-expanded in sync for screen readers.
