@@ -1,4 +1,4 @@
-// Tests for OS detection, including browsers without userAgentData (Review Focus 5).
+// Tests for OS detection, including browsers without userAgentData.
 import { describe, expect, it } from 'vitest';
 import { detectOs } from './os';
 

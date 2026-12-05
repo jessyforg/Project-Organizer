@@ -1,5 +1,5 @@
 // Content collections: typed Markdown that Astro validates at build time.
-// `changelog` is generated from CHANGELOG.md by scripts/split-changelog.mjs; `docs` is hand-written (Task 5).
+// `changelog` is generated from CHANGELOG.md by scripts/split-changelog.mjs; `docs` is hand-written.
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';

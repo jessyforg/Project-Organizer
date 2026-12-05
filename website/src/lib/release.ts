@@ -44,10 +44,27 @@ export function pickRelease(json: unknown): Release | null {
   };
 }
 
-/** Fetches the latest published release. Drafts are ignored by GitHub, so a draft means null. */
-export async function fetchLatestRelease(repo: string): Promise<Release | null> {
+// One lookup per repo per build, so the Home and Download pages share a single API call and always agree.
+const cache = new Map<string, Promise<Release | null>>();
+
+/** Empties the cache. Only the tests need this, to keep each test independent. */
+export function clearReleaseCache(): void {
+  cache.clear();
+}
+
+/** Fetches the latest published release (once per repo). Drafts are ignored by GitHub, so a draft means null. */
+export function fetchLatestRelease(repo: string): Promise<Release | null> {
+  let result = cache.get(repo);
+  if (!result) {
+    result = lookupLatestRelease(repo);
+    cache.set(repo, result);
+  }
+  return result;
+}
+
+async function lookupLatestRelease(repo: string): Promise<Release | null> {
   const headers: Record<string, string> = { Accept: 'application/vnd.github+json' };
-  // The token is optional: it only raises the API rate limit. It is never logged.
+  // The token is recommended: it raises the API rate limit. It is never logged.
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
