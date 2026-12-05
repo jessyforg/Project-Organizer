@@ -3,6 +3,7 @@ import { Menu, nativeImage, Tray, type BrowserWindow } from 'electron';
 /** The parts of a window that closing to the tray uses. */
 export interface ClosableWindow {
   on(event: 'close', listener: (event: { preventDefault(): void }) => void): unknown;
+  on(event: 'session-end', listener: () => void): unknown;
   hide(): void;
 }
 
@@ -20,8 +21,13 @@ export function keepRunningOnClose(
     showNotice: () => void;
   },
 ): void {
+  // Signing out or shutting down must not wait for a window that only hides.
+  let sessionEnding = false;
+  window.on('session-end', () => {
+    sessionEnding = true;
+  });
   window.on('close', (event) => {
-    if (deps.isQuitting() || deps.quitOnClose) return;
+    if (sessionEnding || deps.isQuitting() || deps.quitOnClose) return;
     event.preventDefault();
     window.hide();
     if (!deps.noticeShown()) deps.showNotice();

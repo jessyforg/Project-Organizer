@@ -2,6 +2,51 @@
 
 Newest entries first.
 
+## 2026-12-05 — Release 1.0.0: everyday fixes, a new look, and stage 3 (reminders, notifications, the tray; schema v13)
+
+**Approval:**
+- The product owner listed nine fixes and approved them ("go with items 1–9 as planned"), then asked for a minimalist modern look from a reference ("go, keep Atkinson").
+- Hidden end-to-end runs, a watch mode, and an allow list for Claude Code were their requests.
+- They then asked for a draft pull request and "do as you should", which is stage 3 from its plan.
+
+**What was built:**
+- **Everyday fixes** ([ADR-0030](DECISIONS/0030-everyday-fixes.md)):
+  - typed dates save on Enter or leaving the field;
+  - Due in (days);
+  - whole rows open items;
+  - sticky task details header;
+  - the Inbox in the main links;
+  - Copy as Markdown;
+  - Open at startup;
+  - optional backup password;
+  - `E2E=1` and `E2E_SHOW=1`.
+- **A new look** ([ADR-0031](DECISIONS/0031-sheets-and-ink.md)): sheets on a tinted canvas, ink-black main actions, pill controls.
+- **Stage 3** ([ADR-0029](DECISIONS/0029-reminders-notifications-tray.md)):
+  - reminders recalculated with due dates;
+  - fired once, with missed ones listed;
+  - the overdue summary;
+  - the notification centre and bell;
+  - the Reminders field and Notifications card;
+  - closing to the tray, with starting hidden at sign-in.
+
+**Found during the work:**
+- **Hidden windows:** a window that is never shown drops to one frame a second after its first use, so hidden tests timed out. Hidden mode sets `disable-frame-rate-limit`.
+- **Formatting bubble:** the accessibility scan found it covering the editor's Undo button once the new spacing moved the text. It now stays within the text.
+- **Final review** (a self-review, not a separate reviewer):
+  - skipping an occurrence left its reminders waiting;
+  - closing to the tray could hold up Windows sign-out.
+
+  Both are fixed, each with a test shown to fail first.
+
+**Verification:** see the stage 3 commit and the final check below.
+
+**Deferred minors:**
+- Removing a workflow status does not recompute reminders of the reassigned tasks.
+- Reminders of tasks in archived projects still fire.
+- The Open at startup entry on uninstall is not tested with the installer.
+
+**Not done:** the pull request is a draft. `gh` is not logged in on this computer, so it is opened from the prepared description.
+
 ## 2026-11-17 — Release 1.0.0, stage 2: recurring tasks (schema v12)
 
 **Approval:** the product owner asked for the stages to continue while they were away ("go ahead, just do what you recommend … I'm going to review everything after I get back"). The plan is in `docs/superpowers/plans/2026-11-17-stage-2-recurring-tasks.md`, and decisions are in [ADR-0028](DECISIONS/0028-recurring-tasks.md).

@@ -71,6 +71,20 @@ describe('ReminderService (L3.5)', () => {
     });
   });
 
+  it('stops waiting when its occurrence is skipped', async () => {
+    const { p, task } = await withTask('2026-03-12');
+    p.recurrence.setRepeat(task.id, {
+      frequency: 'daily',
+      interval: 1,
+      mode: 'schedule',
+      start: '2026-03-12',
+    });
+    p.reminders.add(task.id, { daysBefore: 0, time: '18:00' }, ZONE);
+    expect(p.reminders.list(task.id)[0]?.fireAt).not.toBeNull();
+    p.recurrence.skipOccurrence(task.id);
+    expect(p.reminders.list(task.id)[0]?.fireAt).toBeNull();
+  });
+
   it('removes a reminder', async () => {
     const { p, task } = await withTask();
     const [r] = p.reminders.add(task.id, { daysBefore: 0, time: '08:00' }, ZONE);

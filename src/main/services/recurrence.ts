@@ -376,6 +376,8 @@ export class RecurrenceService {
       db.prepare(
         'UPDATE tasks SET status_id = ?, completed_at = NULL, skipped_at = ?, updated_at = ? WHERE id = ?',
       ).run(cancelled.id, now, now, task.id);
+      // A skipped occurrence is closed, so its reminders stop waiting.
+      recomputeReminders(this.ctx, taskId);
       recordActivity(this.ctx, {
         kind: 'task',
         id: task.id,

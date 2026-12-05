@@ -69,12 +69,17 @@ async function seed(page: Page) {
       dueDate: day(-1),
       ...(tag.ok ? { tagIds: [tag.data.id] } : {}),
     });
-    await api.tasks.create({
+    const copy = await api.tasks.create({
       title: 'Write copy',
       projectId: project.data.id,
       priority: 'high',
       dueDate: day(0),
     });
+    // Reminders a few minutes ago: one fires on time and one, on an overdue task, as missed.
+    const ago = new Date(Date.now() - 2 * 60_000);
+    const time = `${String(ago.getHours()).padStart(2, '0')}:${String(ago.getMinutes()).padStart(2, '0')}`;
+    if (copy.ok) await api.reminders.add({ taskId: copy.data.id, daysBefore: 0, time });
+    if (late.ok) await api.reminders.add({ taskId: late.data.id, daysBefore: 0, time });
     await api.tasks.create({
       title: 'Pick fonts',
       projectId: project.data.id,
@@ -131,7 +136,7 @@ async function seed(page: Page) {
 
 for (const theme of ['light', 'dark'] as const) {
   test(`main screens have no WCAG A/AA violations (${theme} theme)`, async () => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const page = await launch();
     await expectNoViolations(page, 'start screen');
     await page.getByLabel('Profile name').fill('Jes');
@@ -148,6 +153,17 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('heading', { name: 'Overdue' })).toBeVisible();
     await expectNoViolations(page, 'Today');
 
+    // The notification centre with an unread, a missed, and a high-priority entry (L3.6).
+    const bell = nav.getByRole('button', { name: 'Notifications, 2 unread' });
+    await expect(bell).toBeVisible({ timeout: 70_000 });
+    await expectNoViolations(page, 'Sidebar with unread notifications');
+    await bell.click();
+    await expect(
+      page.getByRole('dialog', { name: 'Notifications' }).getByText('Missed'),
+    ).toBeVisible();
+    await expectNoViolations(page, 'Notification centre');
+    await page.keyboard.press('Escape');
+
     await nav.getByRole('button', { name: 'My tasks' }).click();
     await expectNoViolations(page, 'My tasks');
 
@@ -157,7 +173,7 @@ for (const theme of ['light', 'dark'] as const) {
       .getByRole('button', { name: /^Fix layout bug/ })
       .click();
     await expect(page.getByRole('complementary', { name: 'Task details' })).toBeVisible();
-    await expectNoViolations(page, 'Project with task details');
+    await expectNoViolations(page, 'Project with task details (and reminders)');
     // The Repeat dialog, weekly with its weekday buttons and preview (ADR-0028).
     await page
       .getByRole('complementary', { name: 'Task details' })

@@ -8,8 +8,9 @@ function fakeWindow() {
   const window = {
     closed: false,
     hidden: false,
-    on: (event: 'close', listener: (e: { preventDefault(): void }) => void) =>
+    on: (event: string, listener: (e: { preventDefault(): void }) => void) =>
       events.on(event, listener),
+    endSession: () => events.emit('session-end', { preventDefault: () => undefined }),
     hide: () => {
       window.hidden = true;
     },
@@ -59,6 +60,14 @@ describe('closing the window keeps Katha in the tray (§8)', () => {
     const { window } = setup({ quitOnClose: true });
     window.close();
     expect(window.closed).toBe(true);
+  });
+
+  it('closes when Windows signs out or shuts down, instead of holding it up', () => {
+    const { window, notice } = setup();
+    window.endSession();
+    window.close();
+    expect(window.closed).toBe(true);
+    expect(notice).not.toHaveBeenCalled();
   });
 
   it('gives no notice when it was already given in an earlier run', () => {

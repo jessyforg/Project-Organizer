@@ -45,6 +45,8 @@ Each item is verified by an automated or documented manual check before release.
 - [x] IPC handlers verify `senderFrame` origin and validate payloads with Zod; unknown fields rejected — unit + E2E
 - [x] Preload exposes named functions only, built from a fixed channel list and frozen; no raw `ipcRenderer`, no generic invoke — E2E (exact function list equals `IPC_CHANNELS`; objects frozen)
 - [x] No arbitrary filesystem path from the renderer — inspected (none of the 51 channels accepts a path; IDs must be UUIDs)
+- [x] One main→renderer event, `window.events.onOpenTask`, in a separate frozen object; the preload passes on UUIDs only, never the IPC event — E2E (exact keys, frozen) ([ADR-0029](DECISIONS/0029-reminders-notifications-tray.md))
+- [x] Windows notifications come from the main process; the renderer still has no Notification permission — inspected
 - [x] Data channels refuse to run with no profile open (clear `NOT_FOUND` error) — E2E
 - [x] Fonts and icons are bundled; the renderer loads nothing from the network — inspected (CSP `font-src 'self'`)
 - [x] Backup and export files are chosen in main-process dialogs; the renderer receives only an opaque, expiring token and a file name, never a path — unit (`file-tokens.test.ts`) and inspected

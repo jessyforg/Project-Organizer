@@ -271,6 +271,13 @@ Only top-level tasks move between projects; their subtasks (including trashed on
 - **Task columns:** `tasks.series_id`, `tasks.occurrence_date` (unique together while set), and `tasks.skipped_at`. A trigger refuses a series on a subtask.
 - **Project columns:** `projects.progress_cancelled` and `projects.progress_skipped` ('exclude' | 'done', L6.11).
 
+**reminders** and **notifications** (schema v13, [ADR-0029](DECISIONS/0029-reminders-notifications-tray.md))
+
+- **reminders:** per task: `days_before` (0–60), `local_time` (HH:MM), `zone`, `fire_at` (UTC, null while waiting), `fired_at`, and `outcome` ('shown' | 'missed' | 'suppressed'). Unique on (task, days before, time). They are deleted with their task, and wait while it is in the trash.
+- **notifications:** the centre's entries: `kind` ('reminder' | 'overdue' | 'missed'), `priority` ('normal' | 'high'), an optional task, the title and body, `shown_at` (set only when Windows confirmed it), and `read_at`.
+- **task_series.reminders_json:** the reminder rules each new occurrence gets.
+- **Settings:** `notifications` (Windows notifications, overdue summary and its time, default reminder time); the scheduler also keeps `remindersZone` and `overdueSummaryDate`. App-wide: `app_settings.trayNoticeShown`.
+
 ## 4. Invariants
 
 These must always hold and each has an automated test.

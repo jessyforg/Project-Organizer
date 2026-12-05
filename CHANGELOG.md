@@ -4,6 +4,17 @@
 
 Built in stages on `feature/complete-1.0` (design: `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`).
 
+### Stage 3: reminders, notifications, and the tray
+
+- **Reminders:** a task with a due date can have up to five, such as "1 day before at 09:00". They move with the due date, wait while the task is closed, and come with recurring tasks ([ADR-0029](docs/DECISIONS/0029-reminders-notifications-tray.md)).
+- **Right on time:** each reminder fires once, at the local time, across time zones and daylight saving.
+- **Missed reminders:** if Katha was closed or the computer asleep, they are listed as missed, with one summary notification instead of a burst.
+- **Notifications:** Windows notifications open their task. The bell in the sidebar opens the notification centre, with unread and important entries first.
+- **Settings → Notifications:** Windows notifications on or off, a daily summary of overdue tasks, and the default reminder time.
+- **The tray:** closing the window keeps Katha running in the tray, so reminders arrive. Quit from the tray menu or the palette's "Quit Katha". When Windows starts Katha, it starts in the tray.
+- **Reminders and notifications** is a feature you can switch off.
+- Profile data schema version 13. Existing profiles upgrade automatically after a verified snapshot.
+
 ### A lighter look
 
 - **Sheets on a soft canvas:** pages and task details sit on rounded sheets over a tinted background, and the sidebar sits on the background itself ([ADR-0031](docs/DECISIONS/0031-sheets-and-ink.md)).
