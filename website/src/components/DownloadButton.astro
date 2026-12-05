@@ -1,0 +1,29 @@
+---
+// The main download call to action. With no release it shows "Coming soon" instead of a broken link.
+import { SITE } from '../site';
+import { formatBytes, type Release } from '../lib/release';
+
+interface Props {
+  release: Release | null;
+  size?: 'lg' | 'md';
+}
+const { release, size = 'md' } = Astro.props;
+const pad = size === 'lg' ? 'px-8 py-4 text-lg' : 'px-6 py-3';
+---
+
+{
+  release ? (
+    <div class="inline-flex flex-col items-center gap-1">
+      {/* text-canvas on bg-ink flips with dark mode, so the pill is reversed automatically. */}
+      <a href={release.downloadUrl} class={`bg-ink text-canvas rounded-full font-bold no-underline hover:opacity-90 ${pad}`}>
+        Download for Windows
+      </a>
+      <span class="text-muted text-sm">v{release.version} · {formatBytes(release.sizeBytes)}</span>
+    </div>
+  ) : (
+    <div class="inline-flex flex-col items-center gap-1">
+      <p class={`bg-ink/10 text-muted rounded-full font-bold ${pad}`}>Coming soon</p>
+      <a href={SITE.releasesUrl} class="text-sm">Watch releases on GitHub</a>
+    </div>
+  )
+}

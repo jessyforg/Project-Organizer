@@ -1,0 +1,73 @@
+---
+// Download page. The release is fetched at build time; the OS notice is the only part that needs JavaScript.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DownloadButton from '../components/DownloadButton.astro';
+import { SITE } from '../site';
+import { fetchLatestRelease } from '../lib/release';
+
+const release = await fetchLatestRelease(SITE.repo);
+const requirements = [
+  'Windows 10 or 11, 64-bit (x64)',
+  'About 300 MB of disk space',
+  'No administrator rights needed (installs for the current user)',
+  'No internet connection needed',
+];
+---
+
+<BaseLayout title="Download" description="Download Katha for Windows.">
+  <section class="bg-sheet rounded-3xl p-6 text-center sm:p-10">
+    <h1 class="text-4xl font-bold">Download Katha</h1>
+    <div class="mt-6">
+      <DownloadButton release={release} size="lg" />
+    </div>
+    {
+      release && (
+        <p class="text-muted mt-4">
+          Released {release.date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })} ·{' '}
+          <a href={release.pageUrl}>Release notes</a>
+        </p>
+      )
+    }
+    <!-- Hidden by default so visitors without JavaScript just see the Windows button. -->
+    <p id="os-notice" hidden class="text-ink mt-4 rounded-2xl bg-amber/20 px-4 py-3">
+      Katha is for Windows only for now. You can still download it for a Windows PC.
+    </p>
+  </section>
+
+  <section class="bg-sheet mt-6 rounded-3xl p-6 sm:p-8">
+    <h2 class="text-2xl font-bold">Other platforms</h2>
+    <ul class="mt-4 list-disc space-y-1 pl-6">
+      <li>macOS: Not available yet</li>
+      <li>Linux: Not available yet</li>
+    </ul>
+    <p class="mt-4">Want one of them? <a href={SITE.issuesUrl}>Tell us on GitHub</a>.</p>
+  </section>
+
+  <section class="bg-sheet mt-6 rounded-3xl p-6 sm:p-8">
+    <h2 class="text-2xl font-bold">System requirements</h2>
+    <ul class="mt-4 list-disc space-y-1 pl-6">
+      {requirements.map((r) => <li>{r}</li>)}
+    </ul>
+  </section>
+
+  <section class="bg-sheet mt-6 rounded-3xl p-6 sm:p-8">
+    <h2 id="smartscreen" class="text-2xl font-bold">"Windows protected your PC"</h2>
+    <p class="mt-4">
+      Windows may show this warning when you run the installer. It appears because the installer is not code-signed, and
+      signing costs money every year. The source code is open on <a href={SITE.repoUrl}>GitHub</a> if you want to check it.
+    </p>
+    <ol class="mt-4 list-decimal space-y-1 pl-6">
+      <li>Select <strong>More info</strong>.</li>
+      <li>Select <strong>Run anyway</strong>.</li>
+    </ol>
+  </section>
+
+  <script>
+    // Astro bundles this, so the import works. Only non-Windows visitors see the notice.
+    import { detectOs } from '../lib/os';
+    // userAgentData is missing in Firefox and Safari; detectOs falls back to the user agent.
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    const os = detectOs(nav.userAgentData?.platform ?? nav.platform, nav.userAgent);
+    if (os !== 'windows') document.getElementById('os-notice')?.removeAttribute('hidden');
+  </script>
+</BaseLayout>
