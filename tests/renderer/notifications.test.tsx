@@ -1,10 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { AppNotification } from '../../src/shared/domain';
+import {
+  NOTIFICATION_DEFAULTS,
+  type AppNotification,
+  type Reminder,
+} from '../../src/shared/domain';
 import { useNavigation } from '../../src/renderer/app/navigation';
 import { NotificationBell } from '../../src/renderer/features/notifications/NotificationBell';
-import { installApi, ok, renderWithApp, SETTINGS_DEFAULTS } from './harness';
+import { NotificationsPanel } from '../../src/renderer/features/settings/NotificationsPanel';
+import { TaskDetails } from '../../src/renderer/features/tasks/TaskDetails';
+import { installApi, makeTask, ok, renderWithApp, SETTINGS_DEFAULTS, STATUSES } from './harness';
 
 const entry = (over: Partial<AppNotification>): AppNotification => ({
   id: crypto.randomUUID(),
@@ -90,5 +96,95 @@ describe('the bell and the notification centre (L3.6)', () => {
     const backend = show([entry({})], { ...SETTINGS_DEFAULTS, features: { reminders: false } });
     await waitFor(() => expect(backend.callsTo('settings:get').length).toBeGreaterThan(0));
     expect(screen.queryByRole('button', { name: /^Notifications/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('reminders in task details (L3.5)', () => {
+  const reminder: Reminder = {
+    id: 'r1',
+    daysBefore: 1,
+    time: '09:00',
+    fireAt: '2026-03-11T09:00:00.000Z',
+    firedAt: null,
+    outcome: null,
+  };
+
+  async function openTask(dueDate: string | null, reminders = [reminder]) {
+    const task = makeTask({ dueDate });
+    const backend = installApi({
+      'tasks:get': () => ok(task),
+      'statuses:list': () => ok(STATUSES),
+      'milestones:list': () => ok([]),
+      'customFields:list': () => ok([]),
+      'links:mentionedIn': () => ok([]),
+      'reminders:list': () => ok(reminders),
+      'reminders:add': () => ok(reminders),
+      'reminders:remove': () => ok([]),
+    });
+    renderWithApp(<TaskDetails taskId={task.id} />);
+    const field = await screen.findByRole('group', { name: 'Reminders' });
+    return { task, backend, field };
+  }
+
+  it('lists reminders and adds one', async () => {
+    const { task, backend, field } = await openTask('2026-03-12');
+    expect(await within(field).findByText('1 day before at 09:00')).toBeInTheDocument();
+    await userEvent.click(within(field).getByRole('button', { name: 'Add reminder' }));
+    await userEvent.selectOptions(within(field).getByLabelText('When'), '1 day before');
+    const time = within(field).getByLabelText('Time');
+    await userEvent.clear(time);
+    await userEvent.type(time, '08:30');
+    await userEvent.click(within(field).getByRole('button', { name: 'Add' }));
+    expect(backend.callsTo('reminders:add')).toEqual([
+      { taskId: task.id, daysBefore: 1, time: '08:30' },
+    ]);
+  });
+
+  it('removes a reminder', async () => {
+    const { backend, field } = await openTask('2026-03-12');
+    await userEvent.click(
+      await within(field).findByRole('button', { name: 'Remove reminder 1 day before at 09:00' }),
+    );
+    expect(backend.callsTo('reminders:remove')).toEqual([{ id: 'r1' }]);
+  });
+
+  it('asks for a due date first', async () => {
+    const { field } = await openTask(null, []);
+    expect(within(field).getByText('Add a due date to set reminders.')).toBeInTheDocument();
+    expect(within(field).queryByRole('button', { name: 'Add reminder' })).not.toBeInTheDocument();
+  });
+
+  it('says whether a past reminder was sent or missed', async () => {
+    const { field } = await openTask('2026-03-12', [
+      { ...reminder, firedAt: 'x', outcome: 'shown' },
+      { ...reminder, id: 'r2', daysBefore: 0, firedAt: 'x', outcome: 'missed' },
+    ]);
+    expect(await within(field).findByText('Sent')).toBeInTheDocument();
+    expect(within(field).getByText('Missed')).toBeInTheDocument();
+  });
+});
+
+describe('Settings → Notifications (L3.6)', () => {
+  it('saves the overdue summary switch with the other preferences', async () => {
+    const backend = installApi({
+      'settings:update': (patch) => ok({ ...SETTINGS_DEFAULTS, ...patch }),
+    });
+    renderWithApp(<NotificationsPanel />);
+    await userEvent.click(
+      await screen.findByRole('switch', { name: 'Daily summary of overdue tasks' }),
+    );
+    expect(backend.callsTo('settings:update')).toEqual([
+      { notifications: { ...NOTIFICATION_DEFAULTS, overdueSummary: true } },
+    ]);
+  });
+
+  it('is hidden while Reminders is switched off', async () => {
+    installApi({
+      'settings:get': () => ok({ ...SETTINGS_DEFAULTS, features: { reminders: false } }),
+    });
+    renderWithApp(<NotificationsPanel />);
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Notifications' })).not.toBeInTheDocument(),
+    );
   });
 });

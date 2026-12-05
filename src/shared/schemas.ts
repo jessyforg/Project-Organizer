@@ -379,6 +379,14 @@ export const storedSectionsSchema = z
 const dashboardSectionsSchema = z
   .array(z.strictObject({ id: z.enum(DASHBOARD_SECTIONS), hidden: z.boolean() }))
   .max(DASHBOARD_SECTIONS.length);
+const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time such as 09:00.');
+export const notificationPrefsSchema = z.strictObject({
+  windows: z.boolean(),
+  overdueSummary: z.boolean(),
+  overdueTime: localTime,
+  defaultTime: localTime,
+});
+
 export const updateSettingsSchema = z.strictObject({
   theme: z.enum(THEMES).optional(),
   accent: z.enum(ACCENTS).optional(),
@@ -391,6 +399,7 @@ export const updateSettingsSchema = z.strictObject({
   textScale: z.union(TEXT_SCALES.map((n) => z.literal(n))).optional(),
   density: z.enum(DENSITIES).optional(),
   shortcuts: shortcutOverridesSchema.strict().optional(),
+  notifications: notificationPrefsSchema.optional(),
 });
 export const emptySchema = z.strictObject({});
 
@@ -399,14 +408,6 @@ export const emptySchema = z.strictObject({});
 export const reminderRuleSchema = z.strictObject({
   daysBefore: z.number().int().min(0).max(60),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time such as 09:00.'),
-});
-
-const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time such as 09:00.');
-export const notificationPrefsSchema = z.strictObject({
-  windows: z.boolean(),
-  overdueSummary: z.boolean(),
-  overdueTime: localTime,
-  defaultTime: localTime,
 });
 
 export const addReminderSchema = reminderRuleSchema.extend({ taskId: id });

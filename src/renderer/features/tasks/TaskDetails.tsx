@@ -13,6 +13,7 @@ import { ConfirmDialog, ErrorNotice, Loading } from '../../components/ui';
 import { CATEGORY_LABEL, formatTimestamp, plural, PRIORITY_LABEL } from '../../lib/format';
 import { ActivityList } from '../activity/ActivityList';
 import { TaskFields } from '../fields/TaskFields';
+import { RemindersField } from '../notifications/RemindersField';
 import { RepeatField } from '../recurrence/RepeatField';
 import { CompleteCheckbox } from './CompleteCheckbox';
 import { useLookups } from './useLookups';
@@ -250,6 +251,7 @@ function TaskEditor({ task }: { task: Task }) {
       )}
 
       <RepeatField task={task} />
+      {isOn('reminders') && <RemindersField task={task} />}
       <TaskTags task={task} />
       {isOn('customFields') && (
         <TaskFields

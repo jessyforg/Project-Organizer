@@ -30,6 +30,7 @@ import { TodayPanel } from './TodayPanel';
 import { ProfileSettings } from '../profiles/ProfileSettings';
 import { ACCENT_PALETTES } from '@shared/palettes';
 import { AboutPanel } from './AboutPanel';
+import { NotificationsPanel } from './NotificationsPanel';
 import { StartupPanel } from './StartupPanel';
 import { TagsPanel } from './TagsPanel';
 
@@ -114,6 +115,7 @@ export function SettingsPage({
       />
       <FeaturesPanel />
       <TodayPanel />
+      <NotificationsPanel />
       <section className="panel settings-card" aria-labelledby="appearance-heading">
         <div className="settings-card__intro">
           <h2 id="appearance-heading">Appearance</h2>
