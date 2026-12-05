@@ -3,64 +3,66 @@
 import { NAV_LINKS } from '../site';
 
 const path = Astro.url.pathname;
-// Only same-page paths can be "current"; /#features is a hash link on the home page.
-const isCurrent = (href: string) => !href.includes('#') && path.replace(/\/$/, '') === href;
+// Hash links such as /#features are never "current".
+const current = path.replace(/\/$/, '');
+// Sub-paths count too, so /docs/notes highlights "Docs".
+const isCurrent = (href: string) => !href.includes('#') && (current === href || current.startsWith(href + '/'));
 ---
 
 <header class="bg-sheet border-b border-black/10 dark:border-white/10">
   <nav aria-label="Main" class="mx-auto max-w-5xl">
     <div class="flex items-center justify-between gap-4 px-4 py-3">
-    <a href="/" class="text-ink flex items-center gap-2 text-lg font-bold no-underline">
-      <img src="/katha-mark.svg" alt="" width="28" height="28" class="block dark-hide" />
-      <img src="/katha-mark-dark.svg" alt="" width="28" height="28" class="hidden dark-show" />
-      Katha
-    </a>
+      <a href="/" class="text-ink flex items-center gap-2 text-lg font-bold no-underline">
+        <img src="/katha-mark.svg" alt="" width="28" height="28" class="block dark-hide" />
+        <img src="/katha-mark-dark.svg" alt="" width="28" height="28" class="hidden dark-show" />
+        Katha
+      </a>
 
-    <ul class="hidden items-center gap-6 md:flex">
+      <ul class="hidden items-center gap-6 md:flex">
+        {
+          NAV_LINKS.map((l) => (
+            <li>
+              <a
+                href={l.href}
+                aria-current={isCurrent(l.href) ? 'page' : undefined}
+                class="text-ink hover:underline aria-[current=page]:font-bold"
+              >
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="flex items-center gap-2">
+        <a href="/download" class="bg-ink text-canvas rounded-full px-4 py-2 font-bold no-underline">Download</a>
+        <button
+          type="button"
+          id="menu-button"
+          class="text-ink rounded-full border border-current px-3 py-2 md:hidden"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          Menu
+        </button>
+      </div>
+    </div>
+
+    <!-- Inside the "Main" nav landmark so screen readers treat it as part of the same navigation. -->
+    <ul id="mobile-menu" hidden class="flex flex-col gap-3 px-4 pb-4 md:hidden!">
       {
         NAV_LINKS.map((l) => (
           <li>
             <a
               href={l.href}
               aria-current={isCurrent(l.href) ? 'page' : undefined}
-              class="text-ink hover:underline aria-[current=page]:font-bold"
+              class="text-ink block py-1 aria-[current=page]:font-bold"
             >
               {l.label}
             </a>
           </li>
         ))
       }
-    </ul>
-
-    <div class="flex items-center gap-2">
-      <a href="/download" class="bg-ink text-canvas rounded-full px-4 py-2 font-bold no-underline">Download</a>
-      <button
-        type="button"
-        id="menu-button"
-        class="text-ink rounded-full border border-current px-3 py-2 md:hidden"
-        aria-expanded="false"
-        aria-controls="mobile-menu"
-      >
-        Menu
-      </button>
-    </div>
-    </div>
-
-    <!-- Inside the "Main" nav landmark so screen readers treat it as part of the same navigation. -->
-    <ul id="mobile-menu" hidden class="flex flex-col gap-3 px-4 pb-4 md:hidden!">
-    {
-      NAV_LINKS.map((l) => (
-        <li>
-          <a
-            href={l.href}
-            aria-current={isCurrent(l.href) ? 'page' : undefined}
-            class="text-ink block py-1 aria-[current=page]:font-bold"
-          >
-            {l.label}
-          </a>
-        </li>
-      ))
-    }
     </ul>
   </nav>
 </header>

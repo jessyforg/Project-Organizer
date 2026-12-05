@@ -1,6 +1,6 @@
-// Tests for release parsing: the build must survive any GitHub answer (Review Focus 1 and 2).
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchLatestRelease, formatBytes, pickRelease } from './release';
+// Tests for release parsing: the build must survive any GitHub answer.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearReleaseCache, fetchLatestRelease, formatBytes, pickRelease } from './release';
 
 const fixture = {
   tag_name: 'v1.0.0',
@@ -53,6 +53,7 @@ describe('pickRelease', () => {
 });
 
 describe('fetchLatestRelease', () => {
+  beforeEach(() => clearReleaseCache());
   afterEach(() => vi.unstubAllGlobals());
 
   it('returns null when fetch rejects', async () => {
@@ -74,6 +75,15 @@ describe('fetchLatestRelease', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await fetchLatestRelease('a/b')).toBeNull();
+  });
+
+  it('makes one fetch for repeated calls with the same repo', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => fixture });
+    vi.stubGlobal('fetch', fetchMock);
+    const [a, b] = await Promise.all([fetchLatestRelease('c/d'), fetchLatestRelease('c/d')]);
+    await fetchLatestRelease('c/d');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(a).toBe(b);
   });
 
   it('returns the release on success', async () => {

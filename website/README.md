@@ -33,7 +33,7 @@ website/
 
 ## Run it
 
-Needs Node 22.23.4 or newer. Run these from the `website/` folder (PowerShell):
+Needs Node 22 or 24 (Astro 7 requires at least 22.23.4 on the 22 line). Run these from the `website/` folder (PowerShell):
 
 ```powershell
 npm ci            # install the exact versions from package-lock.json
@@ -49,7 +49,9 @@ npm run build     # production build into dist/
 
 If there is no release, no `.exe` asset, or GitHub fails, the build still succeeds and the page shows "Coming soon".
 
-Anonymous GitHub API calls are limited to 60 requests per hour. To avoid that, set an optional `GITHUB_TOKEN` environment variable (a token with no special permissions is enough). It is never printed.
+Anonymous GitHub API calls are limited to 60 requests per hour. Vercel's shared build machines can hit that limit, and the page would then show "Coming soon" instead of the download button. So setting a `GITHUB_TOKEN` environment variable is recommended (a token with no special permissions is enough). It is never printed.
+
+The lookup runs once per build and is shared by the Home and Download pages, so they always agree.
 
 Because the version is baked in at build time, the site must be rebuilt after each release. The GitHub workflow `.github/workflows/deploy-website.yml` does this by calling a Vercel Deploy Hook whenever a release is published.
 
@@ -62,7 +64,7 @@ The changelog page is built from the app's `../CHANGELOG.md`, so it cannot drift
 1. In Vercel, import the GitHub repo as a new project.
 2. Set **Root Directory** to `website`. The framework preset (Astro) is detected automatically.
 3. Keep **Include files outside the Root Directory in the Build Step** turned on. The build reads `../CHANGELOG.md`, which sits outside `website/`.
-4. Optional: add the environment variable `GITHUB_TOKEN` (see above).
+4. Recommended: add the environment variable `GITHUB_TOKEN` (see above).
 5. Create a Deploy Hook: Project Settings, Git, Deploy Hooks.
 6. In GitHub, open the repo's Settings, Secrets and variables, Actions, and save the hook URL as the repository secret `VERCEL_DEPLOY_HOOK`.
 
