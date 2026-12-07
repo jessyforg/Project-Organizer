@@ -89,9 +89,6 @@ The packaged app cannot be driven by Playwright, because its fuses disable the d
 11. Notes library and views (ADR-0015): right-click a note → Archive → it leaves the library → Archived filter → opens read-only → Unarchive → editable → Ctrl+Shift+F hides the sidebar → Escape inside the editor restores it.
 12. Colours and tags (ADR-0015): choose teal and warm → a tag is deleted after a confirmation naming where it was used → restart → the colours persist and the note kept, without the tag.
 13. Notes: close the window right after typing in the visual editor → restart → the text was saved. (Removing the editor's `beforeunload` handler makes this test fail.) The retry and the "could not be saved" dialog in the main process, used when a save is still running or fails, are not automated; they were reviewed in code only.
-
-### Status of the end-to-end workflows
-
 14. Kanban: move cards with the Move dialog and by real drag and drop → order and status persist across a restart → Done completes the task.
 15. Calendar: a task appears on its due date → open it from the calendar → change the due date → the entry moves at once → completed tasks hidden unless shown.
 16. Slash commands (ADR-0016): `/` opens the menu below the cursor and inside the window → `/h2` + Enter → arrow keys + Enter for a checklist → a click for a divider → in focus mode Escape closes only the menu → the stored text is the expected Markdown.
@@ -111,8 +108,9 @@ The packaged app cannot be driven by Playwright, because its fuses disable the d
 30. Feature preferences (ADR-0027): a project with a task, a milestone, a field value, a star, and a note → every feature switched off from the open note → Today, "1 note kept while off" → the sidebar, palette, project page (no tabs, Board, Notes, Milestones, field or milestone columns), task details, Today, and the switcher show none of them → restart → still off → all on → the milestone, field value, note, and favourite are back unchanged.
 31. Personalisation (L1.4, L6.8, L6.13): 130% text and compact density in a 900×600 window → Today, My tasks (list and table), a project, and Settings do not scroll sideways → the palette is rebound to Ctrl+P after Ctrl+B is refused → restart → Ctrl+P opens it and Ctrl+K does not.
 32. Recurring tasks (ADR-0028): a task due today repeats daily → tomorrow's occurrence appears with a repeat mark → complete today's → skip tomorrow's ("Occurrence skipped.") → a weekly task after completion → completing it makes the next one due in 7 days → the calendar shows upcoming dates → switch Recurring tasks off ("2 repeating tasks kept while off") → no marks, Repeat field, or calendar entries → restart → still off → switch on → nothing is flooded in → no console errors.
-
 33. Reminders and the tray ([ADR-0029](DECISIONS/0029-reminders-notifications-tray.md)): add a reminder two minutes ago from task details → within 30 seconds the bell reads "Notifications, 1 unread" → the centre lists it ("Due today in Inbox") → opening it opens the task and marks it read → closing the window hides it and Katha keeps running → "Quit Katha" ends it. Firing once, missed reminders, the overdue summary, time zones, and suppression are unit-tested in `tests/unit/services/notifications.test.ts`.
+
+### Status of the end-to-end workflows
 
 The launch check with a screenshot (`test-results/main-screen.png`) is `tests/e2e/launch.spec.ts`, and the everyday fixes of [ADR-0030](DECISIONS/0030-everyday-fixes.md) are in `tests/e2e/everyday.spec.ts`.
 

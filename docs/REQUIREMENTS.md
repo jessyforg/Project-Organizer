@@ -64,40 +64,40 @@ Priority for the next feature work (product owner, 2026-10-20): Notes (L1.5), th
 
 | ID | Requirement | Pri | Depends on | Key acceptance criteria | Risk |
 |---|---|---|---|---|---|
-| **L1 — visible productivity** |||||
+| **L1 — visible productivity** ||||||
 | L1.1 | Kanban board reflecting each project's statuses, with keyboard alternative to drag-and-drop | Should | R09 | Moves persist status and order; accessible move menu. Implemented 2026-10-20 (unreleased): moves are atomic; Move dialog for keyboard users ([ADR-0010](DECISIONS/0010-kanban-and-calendar.md)) | Low |
 | L1.2 | Milestones: name, description, target date, completion, progress, optional task association | Should | R04 | Distinct from tasks; progress uses R13 rules over associated tasks. Implemented in 0.9.0 ([ADR-0020](DECISIONS/0020-milestones.md)) | Low |
 | L1.3 | Dashboard milestone indicators | Should | L1.2 | Implemented in 0.9.0: overdue, and due within 7 days ([ADR-0020](DECISIONS/0020-milestones.md)) | Low |
 | L1.4 | Dashboard sections show/hide/reorder, per profile (no free-form resizing) | Could | R16 | Preferences persist per profile. Implemented in 1.0.0 stage 1 ([ADR-0027](DECISIONS/0027-feature-preferences.md)) | Low |
 | L1.6 | Feature preferences: each profile switches optional features on and off; off hides, never deletes (added 2026-11-17) | Should | R16 | Every entry point of a switched-off feature is hidden; data kept and restored unchanged. Implemented in 1.0.0 stage 1 ([ADR-0027](DECISIONS/0027-feature-preferences.md)) | Data loss |
 | L1.5 | Markdown notes (if R26 slipped); document list with search, tags, simple folders | Should | R04 | As R26; plus: notes searchable by title and body; tags; trash, backup, and JSON export include notes; images never fetched; only http/https/mailto links open. Implemented 2026-10-20 (awaiting review); projects serve as the folders ([ADR-0009](DECISIONS/0009-markdown-notes.md)) | XSS |
-| **L2 — profile protection (security workstream; threat model and recovery design approved first)** |||||
+| **L2 — profile protection (security workstream; threat model and recovery design approved first)** ||||||
 | L2.1 | Optional profile password; verifier stored with a memory-hard KDF, never plaintext | Must (for L2) | R03 | Wrong password rejected; no plaintext anywhere | Security |
 | L2.2 | Encryption of protected profile data at rest | Must (for L2) | L2.1 | Interrupted encrypt/decrypt leaves original intact | Data loss |
 | L2.3 | Recovery key, securely generated, user confirms it was saved; explain irrecoverable loss | Must (for L2) | L2.2 | Recovery tested end to end | Data loss |
 | L2.4 | Inactivity lock (default 15 minutes, configurable); lock on profile switch | Must (for L2) | L2.1 | — | Low |
 | L2.5 | Enable/disable protection after authentication and confirmation | Must (for L2) | L2.2 | Conversion is atomic and verified | Data loss |
 | L2.6 | Protected backups preserve protection; profile or separate backup password; password change does not invalidate older backups | Must (for L2) | R19, L2.2 | — | Security |
-| **L3 — time-based features** |||||
+| **L3 — time-based features** ||||||
 | L3.1 | Recurring tasks: daily, weekly, monthly, custom; original-schedule recurrence | Should | R08 | Occurrences generated once per series and scheduled time, across restarts and offline periods. Implemented in 1.0.0 stage 2 ([ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Duplication |
 | L3.2 | Per-occurrence status, deadline, history; skip or reschedule a single occurrence; missed occurrences stay overdue | Should | L3.1 | Implemented in 1.0.0 stage 2 ([ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Correctness |
 | L3.3 | Completion-based recurrence option | Could | L3.1 | Implemented in 1.0.0 stage 2 ([ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Low |
 | L3.4 | Calendar day/week/month showing deadlines, milestones, occurrences, overdue tasks; navigate to task | Should | R08 | Deadline change moves entry immediately. Implemented 2026-10-20 (unreleased) for deadlines and overdue tasks; milestones appear on their target dates since 0.9.0 ([ADR-0020](DECISIONS/0020-milestones.md)); upcoming occurrences appear in the month and week views since 1.0.0 stage 2 ([ADR-0028](DECISIONS/0028-recurring-tasks.md)) | Low |
 | L3.5 | Reminders: pre-deadline, recurring, optional overdue; recalculated on deadline change; no duplicates; DST- and time-zone-aware | Should | L3.4 | Never claims delivery that cannot be confirmed. Implemented in 1.0.0 stage 3 ([ADR-0029](DECISIONS/0029-reminders-notifications-tray.md)) | Correctness |
 | L3.6 | Windows desktop notifications with permission handling; in-app notification centre with read/unread, priorities, preferences | Should | L3.5 | Implemented in 1.0.0 stage 3 ([ADR-0029](DECISIONS/0029-reminders-notifications-tray.md)) | Low |
-| **L4 — organisation** |||||
+| **L4 — organisation** ||||||
 | L4.1 | Starter templates: software development, personal productivity, study and learning | Should | R04, R09 | Creating from template never modifies template. Implemented in 0.9.0 ([ADR-0024](DECISIONS/0024-project-templates.md)) | Low |
 | L4.2 | Save a project structure as a reusable template | Should | L4.1 | Implemented in 0.9.0, with export and import ([ADR-0024](DECISIONS/0024-project-templates.md)) | Low |
 | L4.3 | Bugs as specialised tasks: severity, reproduction steps, expected, actual; link to tasks and milestones | Should | R08, L1.2 | — | Low |
 | L4.4 | Smart collections with simple rules | Could | R07 | Auto-update when projects change | Low |
 | L4.5 | Saved views: filters, sorting, grouping, visible fields, view settings | Should | R18 | — | Low |
-| **L5 — history and rich records** |||||
+| **L5 — history and rich records** ||||||
 | L5.1 | Version history for projects, project settings, tasks, notes; preview, compare, reversible restore; configurable retention | Should | R08 | Pre-restore state preserved | Data loss |
 | L5.2 | Activity feed (replaces "recently updated") | Should | L5.1 | — | Low |
 | L5.3 | Task comments with mentions and optional attachments | Could | R08, L5.4 | — | Low |
 | L5.4 | Attachments: managed copies, local file references, web links; metadata and size; missing-file warning; disk-space checks; included in backups | Should | R19 | Failed uploads leave no partial file marked successful; path traversal prevented | Data loss / security |
 | L5.5 | Time tracking: timer (start/pause/resume/stop), manual entries, task/project summaries, daily log, edit/delete history, overlapping-timer prompt | Should | R08 | Overlapping time never double-counted | Correctness |
-| **L6 — portability and power-user features** |||||
+| **L6 — portability and power-user features** ||||||
 | L6.1 | CSV export of structured data | Should | R08 | — | Privacy |
 | L6.2 | CSV import of projects/tasks with preview, validation, duplicate skipping, rejection report; never updates existing records | Could | L6.1 | All-or-nothing per import | Data integrity |
 | L6.3 | PDF reports (project and profile summary, selectable sections, saved layouts) with a free local library; never silently overwrite | Could | R13 | — | Low |
