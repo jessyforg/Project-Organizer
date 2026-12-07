@@ -8,7 +8,7 @@
 
 ### The times model
 
-- **A reminder** is "some days before the due date, at a local time" (0 to 60 days; HH:MM). It keeps the time zone it was set in and the instant it fires (`fire_at`, UTC). It has no moment while its task has no due date, is closed, or is in the trash.
+- **A reminder** is "some days before the due date, at a local time" (0 to 60 days; HH:MM). It keeps the time zone it was set in and the instant it fires (`fire_at`, UTC). It has no moment while its task has no due date, is closed, or is in the trash. One that comes due while its project is archived is marked `suppressed`, with no entry and no Windows notification, so unarchiving brings no burst (added 2026-12-08).
 - **Daylight saving:** a local time that does not exist moves forward to the first valid minute; an ambiguous one takes its first occurrence (`src/shared/local-time.ts`).
 - **Recalculation:** `fire_at` is recomputed in the same transaction as any task update, so moving the due date moves the reminder. A reminder that already fired fires again only if its new moment is in the future.
 - **Time zone changes** (checked on every run) move every reminder that has not fired.

@@ -123,6 +123,25 @@ describe('fireDue (L3.5, ADR-0029)', () => {
     p.trash.trashTask(task.id);
     expect(fireDue(p.ctx, at('2026-03-12T10:00:00Z'), ZONE).show).toEqual([]);
   });
+
+  it('suppresses reminders of tasks in archived projects, so unarchiving brings no burst', async () => {
+    const { p, project, task } = await withReminder();
+    p.reminders.add(task.id, { daysBefore: 0, time: '18:00' }, ZONE);
+    p.projects.archive(project.id);
+    expect(fireDue(p.ctx, at('2026-03-12T10:00:00Z'), ZONE)).toEqual({
+      show: [],
+      missedSummary: 0,
+    });
+    expect(p.notifications.unreadCount()).toBe(0);
+    expect(p.reminders.list(task.id)[0]).toMatchObject({ outcome: 'suppressed' });
+
+    // Back from the archive: the passed one stays quiet, the later one fires as usual.
+    p.projects.unarchive(project.id);
+    expect(fireDue(p.ctx, at('2026-03-12T12:00:00Z'), ZONE).missedSummary).toBe(0);
+    expect(withoutIds(fireDue(p.ctx, at('2026-03-12T18:00:00Z'), ZONE).show)).toEqual([
+      { taskId: task.id, title: 'Pay rent', body: 'Due today in Home' },
+    ]);
+  });
 });
 
 describe('NotificationService (L3.6)', () => {

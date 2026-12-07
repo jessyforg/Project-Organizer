@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Archived projects stay quiet:** reminders of tasks in an archived project no longer fire. Unarchiving brings no burst of missed ones; reminders still ahead fire as usual.
+
 ## 1.0.0 — Everything left, plus feature preferences (2026-12-05, first public release)
 
 Built in stages on `feature/complete-1.0` (design: `docs/superpowers/specs/2026-11-17-katha-1.0-design.md`).

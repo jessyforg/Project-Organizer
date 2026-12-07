@@ -98,7 +98,8 @@ export function fireDue(
     const on = isFeatureOn(settings.features, 'reminders');
     const due = db
       .prepare(
-        `SELECT r.id, r.task_id, r.fire_at, t.title, t.due_date, p.name AS project
+        `SELECT r.id, r.task_id, r.fire_at, t.title, t.due_date, p.name AS project,
+           p.archived_at IS NOT NULL AS archived
          FROM reminders r
          JOIN tasks t ON t.id = r.task_id AND t.deleted_at IS NULL
          JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL
@@ -112,6 +113,7 @@ export function fireDue(
       title: string;
       due_date: string;
       project: string;
+      archived: 0 | 1;
     }[];
     const markFired = db.prepare(
       'UPDATE reminders SET fired_at = ?, outcome = ? WHERE id = ? AND fired_at IS NULL',
@@ -121,10 +123,12 @@ export function fireDue(
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const r of due) {
+      // An archived project is put away: its reminders pass quietly, so unarchiving brings no burst.
+      const quiet = !on || r.archived === 1;
       const late = now.getTime() - Date.parse(r.fire_at) > MISSED_AFTER_MS;
-      const outcome = !on ? 'suppressed' : late ? 'missed' : 'shown';
+      const outcome = quiet ? 'suppressed' : late ? 'missed' : 'shown';
       if (markFired.run(nowIso, outcome, r.id).changes === 0) continue;
-      if (!on) continue;
+      if (quiet) continue;
       const id = ctx.newId();
       const body = `${dueText(r.due_date, today)} in ${r.project}`;
       if (late) {

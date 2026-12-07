@@ -2,6 +2,16 @@
 
 Newest entries first.
 
+## 2026-12-08 — Fix: reminders of tasks in archived projects no longer fire
+
+**Approval:** the product owner chose this deferred minor as the next piece of work and approved the fix and these docs.
+
+**What changed:**
+- `fireDue` picked due reminders with no check on project archiving, unlike the daily overdue summary beside it.
+- A reminder that comes due while its project is archived is now marked `suppressed`, with no entry and no Windows notification, as when Reminders is switched off. Unarchiving brings no burst of missed ones; reminders still ahead fire as usual ([ADR-0029](DECISIONS/0029-reminders-notifications-tray.md)).
+
+**Verification:** a new test in `tests/unit/services/notifications.test.ts` failed first, then passed. Typecheck, lint, and all 841 tests pass.
+
 ## 2026-12-05 — Release 1.0.0: everyday fixes, a new look, and stage 3 (reminders, notifications, the tray; schema v13)
 
 **Approval:**
@@ -42,7 +52,7 @@ Newest entries first.
 
 **Deferred minors:**
 - Removing a workflow status does not recompute reminders of the reassigned tasks.
-- Reminders of tasks in archived projects still fire.
+- ~~Reminders of tasks in archived projects still fire.~~ Fixed 2026-12-08.
 - The Open at startup entry on uninstall is not tested with the installer.
 
 **Not done:** the pull request is a draft. `gh` is not logged in on this computer, so it is opened from the prepared description.
