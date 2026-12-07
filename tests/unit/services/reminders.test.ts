@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTED_TABLES } from '../../../src/main/backup/manifest';
-import { expectAppError, setupProfile } from './setup';
+import { expectAppError, setupProfile, statusOf } from './setup';
 
 // The test clock starts at 2026-03-10T09:00Z. London is on GMT until 29 March.
 const ZONE = 'Europe/London';
@@ -57,6 +57,23 @@ describe('ReminderService (L3.5)', () => {
     expect(p.reminders.list(task.id)[0]?.fireAt).toBe('2026-04-01T07:00:00.000Z');
     p.tasks.update({ id: task.id, dueDate: null });
     expect(p.reminders.list(task.id)[0]?.fireAt).toBeNull();
+  });
+
+  it('follows tasks moved by removing their status', async () => {
+    const { p, project, task } = await withTask();
+    const review = p.statuses.add({ projectId: project.id, name: 'Review', category: 'todo' });
+    const shipped = p.statuses.add({ projectId: project.id, name: 'Shipped', category: 'done' });
+    p.tasks.update({ id: task.id, statusId: review.id });
+    p.reminders.add(task.id, { daysBefore: 0, time: '08:00' }, ZONE);
+    expect(p.reminders.list(task.id)[0]?.fireAt).toBe('2026-03-12T08:00:00.000Z');
+
+    // Open to closed: the reminder pauses.
+    p.statuses.remove({ id: review.id, replacementStatusId: shipped.id });
+    expect(p.reminders.list(task.id)[0]?.fireAt).toBeNull();
+
+    // Closed to open: it waits for its moment again.
+    p.statuses.remove({ id: shipped.id, replacementStatusId: statusOf(p, project.id, 'todo').id });
+    expect(p.reminders.list(task.id)[0]?.fireAt).toBe('2026-03-12T08:00:00.000Z');
   });
 
   it('fires again when a fired reminder moves into the future', async () => {

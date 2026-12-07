@@ -5,6 +5,7 @@ import { evenlySpacedKeys, keyAfter } from '../domain/sort-keys';
 import { nameKey } from '../domain/text';
 import { AppError } from '../errors';
 import { notFound, nowIso, withUniqueName, type ServiceContext } from './context';
+import { recomputeReminders } from './reminders';
 import { STATUS_SELECT, toStatus, type StatusRow } from './rows';
 
 const DUPLICATE = 'This project already has a status with this name.';
@@ -184,6 +185,9 @@ export class StatusService {
     }
     const now = nowIso(this.ctx);
     return db.transaction(() => {
+      const taskIds = db.prepare('SELECT id FROM tasks WHERE status_id = ?').all(status.id) as {
+        id: string;
+      }[];
       const moved = db
         .prepare(
           `UPDATE tasks SET status_id = ?, updated_at = ?,
@@ -192,6 +196,8 @@ export class StatusService {
         )
         .run(replacement.id, now, replacement.category, now, status.id);
       db.prepare('DELETE FROM project_statuses WHERE id = ?').run(status.id);
+      // The new status may open or close the tasks, which starts or pauses their reminders.
+      for (const { id } of taskIds) recomputeReminders(this.ctx, id);
       return { reassignedTasks: moved.changes };
     })();
   }

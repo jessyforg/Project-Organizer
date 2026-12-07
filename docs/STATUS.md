@@ -2,6 +2,16 @@
 
 Newest entries first.
 
+## 2026-12-08 — Fix: removing a workflow status recomputes the moved tasks' reminders
+
+**Approval:** the product owner chose this deferred minor as the next piece of work and approved the fix and these docs.
+
+**What changed:**
+- `StatusService.remove` moved tasks to the replacement status in one `UPDATE` and never recomputed their reminders, unlike a single task update.
+- Tasks moved to a closed status kept a pending reminder; tasks moved to an open one never got theirs back. The moved tasks' reminders are now recomputed in the same transaction ([ADR-0029](DECISIONS/0029-reminders-notifications-tray.md)).
+
+**Verification:** a new test in `tests/unit/services/reminders.test.ts` failed first, then passed. Typecheck, lint, and all 842 tests pass.
+
 ## 2026-12-08 — Fix: reminders of tasks in archived projects no longer fire
 
 **Approval:** the product owner chose this deferred minor as the next piece of work and approved the fix and these docs.
@@ -51,7 +61,7 @@ Newest entries first.
 **Verification:** see the stage 3 commit and the final check below.
 
 **Deferred minors:**
-- Removing a workflow status does not recompute reminders of the reassigned tasks.
+- ~~Removing a workflow status does not recompute reminders of the reassigned tasks.~~ Fixed 2026-12-08.
 - ~~Reminders of tasks in archived projects still fire.~~ Fixed 2026-12-08.
 - The Open at startup entry on uninstall is not tested with the installer.
 
