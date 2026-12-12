@@ -9,7 +9,7 @@ A free, local-first Windows desktop application for organising projects, tasks, 
 
 ## Status
 
-**Version 1.0.0, the first public release:** everything in 0.9.0 (notes, a command palette, milestones, an activity log, a task table, custom fields, templates, a Kanban board, a calendar, and colour themes), plus recurring tasks, reminders and notifications, running in the tray, and feature preferences. See the [changelog](CHANGELOG.md) for what it does, the [release checklist](docs/RELEASE_CHECKLIST.md) for what was verified for 1.0.0 and what is still open, and the [roadmap](docs/ROADMAP.md).
+**Version 1.0.1** (1.0.0 was the first public release): everything in 0.9.0 (notes, a command palette, milestones, an activity log, a task table, custom fields, templates, a Kanban board, a calendar, and colour themes), plus recurring tasks, reminders and notifications, running in the tray, and feature preferences. See the [changelog](CHANGELOG.md) for what it does, the [release checklist](docs/RELEASE_CHECKLIST.md) for what was verified for 1.0.0 and what is still open, and the [roadmap](docs/ROADMAP.md).
 
 ## Features
 

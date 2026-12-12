@@ -25,7 +25,7 @@ Each item is marked **pass**, **fail**, **not tested**, or **not done**, with th
 | Electron hardening and IPC validation | **pass** | Renderer isolation and the narrow bridge are tested end to end in the run above (`tests/e2e/app.spec.ts`); checklist in [SECURITY.md](SECURITY.md#3-electron-hardening-checklist) |
 | No network use | **pass** | No telemetry, update checks, or remote content; the Content Security Policy blocks remote origins |
 | Third-party licence notices | **pass** | `THIRD_PARTY_NOTICES.txt` is written by every build (`scripts/third-party-notices.ts`) |
-| Fuses on the packaged executable | **pass** (0.9.0) | Read back from the 0.9.0 installer build on 2026-11-17 ([STATUS](STATUS.md)); not re-read for the 1.0.0 installer |
+| Fuses on the packaged executable | **pass** (1.0.1) | Read back from the 1.0.1 build on 2026-12-12 ([STATUS](STATUS.md)); not read for the 1.0.0 installer |
 | Code signing | **not done** | The installer is unsigned, so Windows SmartScreen warns ([ADR-0002](DECISIONS/0002-build-and-packaging.md)) |
 
 ## Installer
@@ -43,7 +43,7 @@ These were not done before the 1.0.0 release. They are listed in the README's kn
 1. Install and use the app on a clean Windows account or VM.
 2. Do a manual keyboard-only and screen-reader pass (NVDA or Narrator).
 3. Decide on code signing.
-4. Install-test the 1.0.0 installer and read back its fuses.
+4. Install-test the installer (the 1.0.1 fuses were read back on 2026-12-12).
 
 Done earlier: Electron upgraded to 44.10.1 (2026-11-17); product name and `appId` frozen as Katha, `com.katha.desktop`, MIT licence ([ADR-0025](DECISIONS/0025-name-and-licence.md), 2026-10-26); third-party licence notices shipped (2026-10-26).
 

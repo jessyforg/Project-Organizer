@@ -2,6 +2,18 @@
 
 Newest entries first.
 
+## 2026-12-12 — Release 1.0.1: reminder fixes
+
+**Approval:** the product owner asked for v1.0.1 to be prepared and published without a stop before publishing.
+
+**What changed:** the version is 1.0.1, with the two reminder fixes from 2026-12-08 (archived projects stay quiet; removing a workflow status recomputes the moved tasks' reminders). No schema change: profiles stay at v13.
+
+**Verification (2026-12-12):**
+- Typecheck, lint, and Prettier on every tracked file pass; 842 of 842 unit tests; 43 of 43 end-to-end tests, accessibility scans included.
+- `npm run package` built `Katha-Setup.exe` (113.7 MB, file version 1.0.1).
+- Fuses read back from `release/win-unpacked/Katha.exe` match `electron-builder.yml`. The reader (`@electron/fuses`) also lists one fuse it has no name for, as "undefined is Enabled".
+- Not tested: installing, launching, and uninstalling the 1.0.1 installer.
+
 ## 2026-12-08 — Fix: removing a workflow status recomputes the moved tasks' reminders
 
 **Approval:** the product owner chose this deferred minor as the next piece of work and approved the fix and these docs.

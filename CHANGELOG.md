@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 — Reminder fixes (2026-12-12)
 
 - **Archived projects stay quiet:** reminders of tasks in an archived project no longer fire. Unarchiving brings no burst of missed ones; reminders still ahead fire as usual.
 - **Removing a workflow status** now moves its tasks' reminders with them: a task moved to a done status stops reminding, and one moved back to an open status reminds again.
